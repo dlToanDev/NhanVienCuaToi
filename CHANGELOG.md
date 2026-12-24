@@ -8,4 +8,6 @@ Governance: commit and branch rules, file size and clean code checks, debt basel
 
 Two commands for a whole task: `nvc prepare` and `nvc verify`, with short output. `nvc verify` prints a short result by default (`--full` for the old report), refreshes the map when files came or went, and widens the task when it meets a new risk.
 
+The pre-commit hook adds the updated project map to a commit that adds or deletes code files.
+
 An advanced benchmark suite of eight git scenarios in `benchmarks/advanced`; the first suite is unchanged.

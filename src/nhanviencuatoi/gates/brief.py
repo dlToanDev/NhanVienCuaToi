@@ -5,6 +5,7 @@ from pathlib import Path
 from typing import Any
 
 from .. import gitinfo
+from ..governance import hooks
 from ..mapping import graph as maps
 from ..mapping.scanner import rescan
 from ..paths import HOME, safe_path
@@ -61,7 +62,8 @@ def _warnings(root: Path, commands: list[dict[str, Any]]) -> list[str]:
         return []
     data = json.loads(safe_path(root, reference).read_text("utf-8"))
     return _limited(["warning: " + _finding(f).strip() for f in data["code"]["findings"]
-                     if f["severity"] == "warning" and f["status"] in ("new", "worse")])
+                     if f["severity"] == "warning" and f["status"] in ("new", "worse")
+                     and f["rule"] != "map-outdated"])  # nothing to do about it now
 
 
 def _command(root: Path, command: dict[str, Any]) -> list[str]:
@@ -110,5 +112,6 @@ def render_brief(root: Path, result: dict[str, Any], task: dict[str, Any], refre
     if files := swept_up(root, task):
         lines.append(f"risk: committed, but unfinished before this task: {', '.join(files)}")
     if refreshed:
-        lines.append(f"map refreshed: put {maps.GRAPH} in the same commit as the new files")
+        lines.append("map refreshed: the commit hook includes it" if hooks.installed(root) else
+                     f"map refreshed: put {maps.GRAPH} in the same commit as the new files")
     return "\n".join(lines) + "\n"

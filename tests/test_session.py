@@ -289,3 +289,11 @@ def test_verify_names_new_warnings_so_nobody_has_to_look_them_up(run, project):
     code, out = run("verify")
     assert code == 0 and "PASSED" in out
     assert "warning: file-size-near src/pages/Home.tsx" in out and "plan the split" in out
+
+
+def test_with_hooks_one_verify_is_enough_for_several_commits(run, project):
+    assert "before committing: nvc verify" in run("prepare", "Thêm ô tìm kiếm")[1]
+    run("hooks", "install")
+    out = run("prepare", "Thêm ô tìm kiếm")[1]
+    assert "once, before the last commit: nvc verify" in out and "hook" in out
+    assert "before committing: nvc verify" not in out

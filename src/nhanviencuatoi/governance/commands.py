@@ -21,6 +21,7 @@ from .lint import Report, Scope, run
 
 Args = argparse.Namespace
 Command = Callable[..., argparse.ArgumentParser]
+NO_ACTION = {"map-outdated"}  # locations are checked again when used; nvc lint still shows it
 CODES = {"passed": OK, "failed": FAILED, "blocked": BLOCKED}
 
 
@@ -36,7 +37,7 @@ def _summary(report: Report) -> str:
 def _print_passing(report: Report) -> None:
     """For hooks: name new warnings, since a bare count makes agents go and look them up."""
     for item in report["findings"]:
-        if item["status"] in ("new", "worse"):
+        if item["status"] in ("new", "worse") and item["rule"] not in NO_ACTION:
             print(f"warning {item['rule']} {item['path']}: {item['evidence']}\n"
                   f"        -> {item['remediation']}")
     print(f"PASSED: {report['scope']['files']} files")

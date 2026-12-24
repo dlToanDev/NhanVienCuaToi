@@ -39,8 +39,8 @@ For anything beyond a trivial text change, two commands:
 
 1. Start: `nvc prepare "<request>" [--path <file>]` prints all the guidance this task needs.
    Later, `--path <file>` alone adds a file or a risk; no arguments resumes in a new session.
-2. Finish, before committing: `nvc verify` runs gates and code rules, refreshes the map and says
-   what to fix.
+2. Finish, once, before the last commit: `nvc verify` runs gates and code rules, refreshes the
+   map and says what to fix.
 
 Do not read `.nhanviencuatoi/` yourself. To follow UI to API to data: `nvc map trace --id <node>`.
 Exit codes: 0 ok, 1 failed, 2 bad input, 3 blocked/ambiguous/unverified, 4 conflict.

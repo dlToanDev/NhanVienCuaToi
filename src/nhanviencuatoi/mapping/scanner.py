@@ -7,7 +7,7 @@ recorded in `unresolved`; nothing here is ever marked `verified`.
 import json
 import os
 import re
-from collections.abc import Iterator, Sequence
+from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
@@ -120,8 +120,8 @@ class _Module:
 
 
 class _Scan:
-    def __init__(self, root: Path, files: Sequence[str]) -> None:
-        self.root = root
+    def __init__(self, files: Sequence[str], read: Callable[[str], bytes]) -> None:
+        self.read = read
         self.files = set(files)
         self.nodes: dict[str, dict[str, Any]] = {}
         self.edges: dict[tuple[str, str, str], dict[str, Any]] = {}
@@ -162,7 +162,7 @@ class _Scan:
 
     def run(self) -> None:
         for path in sorted(self.files):
-            raw = (self.root / path).read_bytes()
+            raw = self.read(path)
             self.inputs[path] = text_digest(raw)
             text = raw.decode("utf-8", "replace")
             if path.endswith(STYLES):
@@ -472,7 +472,13 @@ class _Scan:
 
 
 def scan(root: Path, include: Sequence[str] = (), exclude: Sequence[str] = ()) -> Graph:
-    worker = _Scan(root, source_files(root, include, exclude))
+    return scan_files(root, source_files(root, include, exclude),
+                      lambda path: (root / path).read_bytes())
+
+
+def scan_files(root: Path, files: Sequence[str], read: Callable[[str], bytes]) -> Graph:
+    """Scan content from anywhere, for example what is staged."""
+    worker = _Scan(files, read)
     worker.run()
     edges = [e for e in worker.edges.values() if e["from"] in worker.nodes and
              e["to"] in worker.nodes]
@@ -486,9 +492,10 @@ def scan(root: Path, include: Sequence[str] = (), exclude: Sequence[str] = ()) -
 def rescan(root: Path, include: Sequence[str] = (), exclude: Sequence[str] = ()) -> Graph:
     """Scan again, carrying runtime observations over. Changed source makes them stale."""
     new = scan(root, include, exclude)
-    if not (root / GRAPH).exists():
-        return new
-    old = load_raw(root)
+    return carry_over(load_raw(root), new) if (root / GRAPH).exists() else new
+
+
+def carry_over(old: Graph, new: Graph) -> Graph:
     nodes = {n["id"]: n for n in new["nodes"]}
     for before in old["nodes"]:
         observations = before.get("observations")

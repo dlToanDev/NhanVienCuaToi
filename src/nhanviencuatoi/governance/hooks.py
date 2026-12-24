@@ -9,6 +9,7 @@ from ..errors import CONFLICT, NvcError
 from ..gitinfo import git, published
 from ..hashing import sha256
 from ..installer import write_atomic
+from ..mapping.graph import GRAPH
 from .branches import check_branch, current_branch, is_long_lived
 from .commits import (
     check_documents,
@@ -20,6 +21,7 @@ from .commits import (
     staged_states,
 )
 from .lint import Report, Scope, run
+from .map_update import only_the_map_is_stale, update_staged_map
 
 NAMES = ("commit-msg", "pre-commit", "pre-push", "pre-rebase")
 _MARK = "# nhanviencuatoi hook "
@@ -185,6 +187,18 @@ def check_rebase(root: Path, arguments: list[str]) -> list[str]:
     return []
 
 
+def check_staged(root: Path) -> tuple[list[str], Report]:
+    """Branch and code rules. A map that only misses staged files is brought up to date."""
+    branch = current_branch(root)
+    first = git(root, "rev-parse", "--verify", "-q", "HEAD") is None
+    problems = [] if branch is None or first else check_branch(root, branch)
+    report = run(root, Scope(staged=True))
+    if not problems and only_the_map_is_stale(report) and update_staged_map(root):
+        print(f"map updated in this commit: {GRAPH}")
+        report = run(root, Scope(staged=True))
+    return [f"branch {branch}: {p}" for p in problems], report
+
+
 def run_hook(root: Path, name: str, arguments: list[str], stdin: str) -> tuple[list[str],
                                                                                Report | None]:
     """Problems found, and the lint report for pre-commit."""
@@ -196,7 +210,4 @@ def run_hook(root: Path, name: str, arguments: list[str], stdin: str) -> tuple[l
         return check_push(root, stdin.splitlines()), None
     if name == "pre-rebase":
         return check_rebase(root, arguments), None
-    branch = current_branch(root)
-    first = git(root, "rev-parse", "--verify", "-q", "HEAD") is None
-    problems = [] if branch is None or first else check_branch(root, branch)
-    return [f"branch {branch}: {p}" for p in problems], run(root, Scope(staged=True))
+    return check_staged(root)

@@ -9,7 +9,7 @@ Rules for commits, branches, file size, clean code and documents, checked by pro
 | `nvc commit check` | a message, a file, or a range of commits |
 | `nvc branch check`, `nvc branch suggest` | names only; never creates, merges or deletes |
 | `nvc baseline create`, `update` | accepted debt; `update` only lowers it |
-| `nvc hooks install`, `uninstall` | commit-msg, pre-commit, pre-push, pre-rebase |
+| `nvc hooks install`, `uninstall` | commit-msg, pre-commit, pre-push, pre-rebase; see [Hooks](#hooks) |
 | `nvc ci print --install "<command>"` | a GitHub Actions job |
 | `nvc prepare "<request>"` | nothing; shows the rules, room left and old debt before work starts |
 | `nvc verify` | all of the above for the task, next to your own gates |
@@ -67,3 +67,9 @@ Merges keep Git's own title. Code that a merge adds by itself, beyond both sides
 - Import analysis of TypeScript is a lexer, not a compiler. Dynamic imports with computed paths are invisible.
 - "One reason per commit" is only a hint from the title. A person has to judge it.
 - Hooks can be skipped with `--no-verify`, and nothing local stops `git merge`, `git reset --hard` or `git branch -D`. The guidance forbids them; branch protection and a required CI check enforce it.
+
+## Hooks
+
+**The pre-commit hook can add one file to your commit: the project map.** It does so only when the map is staged or committed already, the commit adds or deletes code files, and nothing else is wrong. The map is built from staged content, so unfinished files stay out. Your working copy of the map is replaced too, unless it holds browser observations that are not committed.
+
+The hook does not do this for `git commit <paths>`, because git uses a temporary index there; run `nvc map scan` and stage the map. It never brings back a deleted map.

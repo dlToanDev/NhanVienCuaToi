@@ -1,4 +1,4 @@
-"""Read-only git queries. None means git could not answer."""
+"""Run git. Callers only read, except governance/map_update.py. None means git could not answer."""
 
 import os
 import subprocess

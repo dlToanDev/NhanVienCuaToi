@@ -6,6 +6,7 @@ from pathlib import Path
 
 from . import briefing, gitinfo, router, schema
 from .errors import NvcError
+from .governance import hooks
 from .installer import write_atomic
 from .packmeta import load_docs
 from .paths import HOME, safe_path
@@ -59,7 +60,9 @@ def render(root: Path, task: router.Task, resumed: bool = False) -> str:
     if task["selected_skills"] and task["mode"] != "FAST":
         lines.append("Step by step, only if unsure: nvc context --show "
                      f"skills/{task['selected_skills'][0]}")
-    lines.append("When done, before committing: nvc verify")
+    lines.append("The commit hook checks code rules and updates the map, so run this once, before "
+                 "the last commit: nvc verify" if hooks.installed(root)
+                 else "When done, before committing: nvc verify")
     return "\n".join(lines) + "\n"
 
 
