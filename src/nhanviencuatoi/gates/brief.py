@@ -54,6 +54,16 @@ def _governance(root: Path, command: dict[str, Any]) -> list[str]:
     return _limited(rows or [f"  {command['reason'] or 'a check could not run: nvc lint'}"])
 
 
+def _warnings(root: Path, commands: list[dict[str, Any]]) -> list[str]:
+    """Named, not counted: a bare number makes the reader run more commands to find out."""
+    reference = next((c["output_ref"] for c in commands if c["gate"] == GOVERNANCE), None)
+    if not reference:
+        return []
+    data = json.loads(safe_path(root, reference).read_text("utf-8"))
+    return _limited(["warning: " + _finding(f).strip() for f in data["code"]["findings"]
+                     if f["severity"] == "warning" and f["status"] in ("new", "worse")])
+
+
 def _command(root: Path, command: dict[str, Any]) -> list[str]:
     line = f"{command['gate']}: {command['status']}"
     if command["gate"] == GOVERNANCE:
@@ -96,7 +106,7 @@ def render_brief(root: Path, result: dict[str, Any], task: dict[str, Any], refre
     lines += [f"accept {a['status']}: {a['text']}" for a in result["acceptance_checks"]
               if a["status"] != "passed"]
     lines += [f"blocked: {b}" for b in result["blockers"]]
-    lines += [f"risk: {r}" for r in result["risks"]]
+    lines += _warnings(root, commands) + [f"risk: {r}" for r in result["risks"]]
     if files := swept_up(root, task):
         lines.append(f"risk: committed, but unfinished before this task: {', '.join(files)}")
     if refreshed:

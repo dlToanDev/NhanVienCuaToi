@@ -33,6 +33,15 @@ def _summary(report: Report) -> str:
     return f"{report['status'].upper()}: {report['scope']['files']} files, {counts}"
 
 
+def _print_passing(report: Report) -> None:
+    """For hooks: name new warnings, since a bare count makes agents go and look them up."""
+    for item in report["findings"]:
+        if item["status"] in ("new", "worse"):
+            print(f"warning {item['rule']} {item['path']}: {item['evidence']}\n"
+                  f"        -> {item['remediation']}")
+    print(f"PASSED: {report['scope']['files']} files")
+
+
 def print_report(report: Report, everything: bool = False) -> None:
     for item in report["findings"]:
         quiet = item["status"] in ("baseline", "excepted") or item["severity"] == "warning"
@@ -168,7 +177,7 @@ def cmd_hooks_run(args: Args) -> int:
     code = FAILED if problems else OK
     if report is not None:
         if report["status"] == "passed":
-            print(_summary(report))  # the details are one nvc lint away
+            _print_passing(report)
         else:
             print_report(report)
         code = code or CODES[report["status"]]

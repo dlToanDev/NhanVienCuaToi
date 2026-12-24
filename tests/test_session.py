@@ -270,12 +270,22 @@ def test_the_feature_map_is_mentioned_only_when_the_project_has_one(run, project
     assert "features.json" in run("prepare", "Thêm ô tìm kiếm")[1]
 
 
-def test_a_passing_hook_says_one_line_and_a_failing_one_says_why(run, project):
+def test_a_hook_names_each_warning_instead_of_counting_it(run, project):
     put(project, "src/pages/Home.tsx", lines(190))
     git(project, "add", "-A")
     code, out = run("hooks", "run", "pre-commit")
-    assert code == 0 and len(out.splitlines()) == 1 and "warning" in out
+    assert code == 0 and "file-size-near src/pages/Home.tsx" in out and "plan the split" in out
+    assert "NOT_RUN" not in out and "new warning" not in out and len(out.splitlines()) == 3
     put(project, "src/pages/Home.tsx", lines(201))
     git(project, "add", "-A")
     code, out = run("hooks", "run", "pre-commit")
     assert code == 1 and "file-size src/pages/Home.tsx" in out and "extract one" in out
+
+
+def test_verify_names_new_warnings_so_nobody_has_to_look_them_up(run, project):
+    use_gate(project)
+    run("prepare", "Sửa API trả lỗi 500")
+    put(project, "src/pages/Home.tsx", lines(190))
+    code, out = run("verify")
+    assert code == 0 and "PASSED" in out
+    assert "warning: file-size-near src/pages/Home.tsx" in out and "plan the split" in out
