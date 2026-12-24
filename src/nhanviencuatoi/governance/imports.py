@@ -1,5 +1,6 @@
 """Import graph: resolution, cycles, layers and modules nobody uses."""
 
+import contextlib
 import json
 import posixpath
 import re
@@ -31,6 +32,7 @@ class Resolver:
         self.read = read
         self.configs: dict[str, tuple[str, dict[str, list[str]]] | None] = {}
         self.modules: dict[str, str] = {}
+        self.packages: dict[str, str] | None = None
         for path in sorted(f for f in self.files if f.endswith(".py")):
             folder, name = posixpath.split(path)
             package, top = folder, folder
@@ -46,6 +48,26 @@ class Resolver:
         target = target.split("?")[0]
         if target.startswith("."):
             return self._file(posixpath.join(posixpath.dirname(importer), target))
+        return self._alias(importer, target) or self._package(target)
+
+    def _package(self, target: str) -> str | None:
+        """A package of this workspace, by the name in its package.json."""
+        if self.packages is None:
+            self.packages = {}
+            for path in sorted(f for f in self.files if posixpath.basename(f) == "package.json"):
+                with contextlib.suppress(ValueError, AttributeError, TypeError):
+                    name = json.loads(self.read(path) or b"{}").get("name")
+                    self.packages.setdefault(str(name), posixpath.dirname(path))
+        parts = target.split("/")
+        size = 2 if target.startswith("@") else 1
+        folder = self.packages.get("/".join(parts[:size]))
+        if folder is None:
+            return None
+        inner = "/".join(parts[size:]) or "index"
+        return (self._file(posixpath.join(folder, "src", inner))
+                or self._file(posixpath.join(folder, inner)))
+
+    def _alias(self, importer: str, target: str) -> str | None:
         config = self._config(posixpath.dirname(importer))
         if config is None:
             return None
@@ -87,10 +109,18 @@ class Resolver:
                                                            data["extends"]))
                 parent = parent if parent.endswith(".json") else f"{parent}.json"
                 return self._load(parent, depth + 1) if parent in self.files else None
+            if "paths" not in options and depth < 5:
+                for item in data.get("references", []):  # Vite keeps the options there
+                    other = posixpath.normpath(posixpath.join(posixpath.dirname(path),
+                                                              item["path"]))
+                    other = other if other.endswith(".json") else f"{other}/tsconfig.json"
+                    found = self._load(other, depth + 1) if other in self.files else None
+                    if found and found[1]:
+                        return found
             base = posixpath.normpath(posixpath.join(posixpath.dirname(path) or ".",
                                                      options.get("baseUrl", ".")))
             return ("" if base == "." else base), dict(options.get("paths", {}))
-        except (ValueError, AttributeError, TypeError):
+        except (ValueError, AttributeError, TypeError, KeyError):
             return None
 
     def python(self, importer: str, item: dict[str, Any]) -> list[str]:
@@ -111,9 +141,20 @@ class Resolver:
         return inner if only_submodules else inner + own
 
 
-def import_edges(facts: Facts, resolver: Resolver) -> dict[str, dict[str, bool]]:
-    """{importer: {imported: exists at run time}}"""
-    edges: dict[str, dict[str, bool]] = {}
+TYPE, LAZY, LOADED = 0, 1, 2  # erased, loaded on demand, loaded with the importer
+Edges = dict[str, dict[str, int]]
+
+
+def _strength(item: dict[str, Any], target: dict[str, Any]) -> int:
+    symbols = item.get("symbols")
+    if item["type"] or (symbols and set(symbols) <= set(target.get("types", ()))):
+        return TYPE
+    return LAZY if item.get("lazy") else LOADED
+
+
+def import_edges(facts: Facts, resolver: Resolver) -> Edges:
+    """{importer: {imported: how it is loaded}}"""
+    edges: Edges = {}
     for path, fact in facts.items():
         links = edges.setdefault(path, {})
         for item in fact.get("imports", ()):
@@ -124,7 +165,8 @@ def import_edges(facts: Facts, resolver: Resolver) -> dict[str, dict[str, bool]]
                 found = [target] if target else []
             for target in found:
                 if target != path:
-                    links[target] = links.get(target, False) or not item["type"]
+                    links[target] = max(links.get(target, TYPE),
+                                        _strength(item, facts.get(target, {})))
     return edges
 
 
@@ -161,9 +203,9 @@ def components(graph: dict[str, list[str]]) -> list[list[str]]:
     return [sorted(g) for g in groups if len(g) > 1]
 
 
-def graph_findings(facts: Facts, edges: dict[str, dict[str, bool]], policy: Policy
-                   ) -> list[Finding]:
-    runtime = {p: sorted(t for t, real in links.items() if real) for p, links in edges.items()}
+def graph_findings(facts: Facts, edges: Edges, policy: Policy) -> list[Finding]:
+    runtime = {p: sorted(t for t, how in links.items() if how == LOADED)
+               for p, links in edges.items()}
     findings = []
     for group in components(runtime):
         members = set(group)
@@ -171,7 +213,8 @@ def graph_findings(facts: Facts, edges: dict[str, dict[str, bool]], policy: Poli
         findings.append(Finding(
             "circular-dependency", group[0], len(links), 0, "; ".join(links[:8]),
             symbol=" ".join(group), touches=tuple(group)))
-    for path, targets in runtime.items():
+    for path, all_links in edges.items():
+        targets = sorted(t for t, how in all_links.items() if how != TYPE)
         kind = policy.kind(path).name
         wrong = [t for t in targets if policy.kind(t).name in _FORBIDDEN.get(kind, ())]
         sql = facts[path].get("sql", []) if kind in ("page", "component", "controller") else []
@@ -184,8 +227,7 @@ def graph_findings(facts: Facts, edges: dict[str, dict[str, bool]], policy: Poli
     return findings + _unreferenced(facts, edges, policy)
 
 
-def _unreferenced(facts: Facts, edges: dict[str, dict[str, bool]], policy: Policy
-                  ) -> list[Finding]:
+def _unreferenced(facts: Facts, edges: Edges, policy: Policy) -> list[Finding]:
     used = {t for links in edges.values() for t in links}
     connected = {language(p) for p, links in edges.items() if links}
     return [Finding("unreferenced-module", path, 1, 0, "no file in the project imports it",

@@ -9,7 +9,7 @@ from typing import Any
 
 from .. import schema
 from ..errors import NvcError
-from ..hashing import sha256
+from ..hashing import text_digest
 from ..installer import write_atomic
 from ..paths import HOME, safe_path
 from .files import source_files
@@ -35,7 +35,7 @@ def save_graph(root: Path, graph: Graph) -> None:
 
 def _digest(root: Path, relative: str) -> str | None:
     path = safe_path(root, relative)
-    return sha256(path.read_bytes()) if path.is_file() else None
+    return text_digest(path.read_bytes()) if path.is_file() else None
 
 
 def load_graph(root: Path) -> Graph:

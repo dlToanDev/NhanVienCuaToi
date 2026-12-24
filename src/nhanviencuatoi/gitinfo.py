@@ -2,17 +2,43 @@
 
 import os
 import subprocess
+from collections.abc import Sequence
 from pathlib import Path
 
 
-def git(root: Path, *args: str) -> str | None:
+def git_bytes(root: Path, *args: str, stdin: bytes | None = None) -> bytes | None:
     try:
         done = subprocess.run(["git", "-c", "core.quotepath=off", *args],  # noqa: S607
-                              cwd=root, capture_output=True, timeout=30, check=False,
+                              cwd=root, capture_output=True, timeout=60, check=False,
+                              input=stdin,
                               env=os.environ | {"GIT_OPTIONAL_LOCKS": "0"})
     except (OSError, subprocess.TimeoutExpired):
         return None
-    return done.stdout.decode("utf-8", "replace") if done.returncode == 0 else None
+    return done.stdout if done.returncode == 0 else None
+
+
+def git(root: Path, *args: str) -> str | None:
+    out = git_bytes(root, *args)
+    return None if out is None else out.decode("utf-8", "replace")
+
+
+def blobs(root: Path, names: Sequence[str]) -> dict[str, bytes]:
+    """Content of many objects (`sha` or `rev:./path`) with one git process."""
+    names = [n for n in names if "\n" not in n]
+    out = git_bytes(root, "cat-file", "--batch", stdin="\n".join([*names, ""]).encode())
+    found: dict[str, bytes] = {}
+    position = 0
+    for name in names if out else ():
+        assert out is not None  # noqa: S101  for the type checker
+        end = out.index(b"\n", position)
+        header = out[position:end].split()
+        position = end + 1
+        if header[-1] in (b"missing", b"ambiguous") or not header[-1].isdigit():
+            continue
+        size = int(header[-1])
+        found[name] = out[position:position + size]
+        position += size + 1
+    return found
 
 
 def published(root: Path, revision_: str) -> bool:

@@ -36,11 +36,13 @@ def parse_baseline(raw: bytes | None) -> list[Entry]:
     return data["entries"]  # type: ignore[no-any-return]
 
 
-def _same(entry: Entry, finding: Finding, path: str) -> bool:
+def _same(entry: Entry, finding: Finding, path: str, renamed: dict[str, str]) -> bool:
     if entry["rule"] != finding.rule:
         return False
     if finding.rule == "circular-dependency":  # a smaller cycle inside a known one is not new
-        return set((finding.symbol or "").split()) <= set((entry["symbol"] or "").split())
+        members = (finding.symbol or "").split()
+        known = set((entry["symbol"] or "").split())
+        return all(m in known or renamed.get(m) in known for m in members)
     return bool(entry["path"] == path and entry["symbol"] == finding.symbol)
 
 
@@ -48,7 +50,19 @@ def accepted(entries: list[Entry], finding: Finding, renamed: dict[str, str]) ->
     if not is_debt(finding.rule):
         return None
     paths = [finding.path, renamed.get(finding.path, finding.path)]
-    return next((e["value"] for path in paths for e in entries if _same(e, finding, path)), None)
+    return next((e["value"] for path in paths for e in entries if _same(e, finding, path, renamed)),
+                None)
+
+
+def moved(tree: Tree, entries: list[Entry]) -> dict[str, str]:
+    """Renames in this change, and earlier ones the baseline has not caught up with."""
+    present = set(tree.files)
+    paths = {p for e in entries for p in (e["path"], *(
+        (e["symbol"] or "").split() if e["rule"] == "circular-dependency" else ()))}
+    if paths <= present | set(tree.renamed.values()):
+        return tree.renamed
+    since = tree.last_change(BASELINE)
+    return tree.renames_since(since) if since else tree.renamed
 
 
 def _measure(root: Path) -> tuple[Tree, list[Finding]]:
@@ -89,6 +103,7 @@ def update(root: Path) -> tuple[int, int]:
         raise NvcError("no baseline here; run nvc baseline create")
     entries = parse_baseline(path.read_bytes())
     tree, findings = _measure(root)
+    names = moved(tree, entries)
     known = [(f, min(old, f.value)) for f in findings
-             if (old := accepted(entries, f, tree.renamed)) is not None]
+             if (old := accepted(entries, f, names)) is not None]
     return len(entries), len(_save(root, known))

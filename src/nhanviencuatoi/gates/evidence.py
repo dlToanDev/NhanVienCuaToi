@@ -90,28 +90,41 @@ def _needed_domains(task: dict[str, Any], config: dict[str, Any]) -> list[str]:
     return list(dict.fromkeys(needed + config.get("required_domains", {}).get(task["mode"], [])))
 
 
+def _history(root: Path, base: str | None) -> tuple[list[dict[str, Any]], list[str], str]:
+    """Findings for new commits, problems, and why something could not be checked."""
+    if gitinfo.revision(root) is None:
+        return [], [], ""
+    if base and gitinfo.git(root, "merge-base", "--is-ancestor", base, "HEAD") is None:
+        return [], ["history was rewritten: the commit the task started from is gone"], ""
+    commits = check_range(root, f"{base}..HEAD" if base else "HEAD")["findings"]
+    name = current_branch(root)
+    if name is None:
+        return commits, [], "HEAD is detached, so the branch was not checked"
+    return commits, [f"branch {name}: {p}" for p in check_branch(root, name)], ""
+
+
 def _govern(root: Path, base: str | None, folder: Path) -> dict[str, Any]:
     """Code rules for the change, commit rules for new commits, and the branch name."""
     entry = _placeholder("architecture", "blocked", "") | {
         "gate": GOVERNANCE, "argv": ["nvc", "lint", *(["--base", base] if base else [])]}
     started = time.monotonic()
     try:
+        commits, problems, unchecked = _history(root, base)
         code = lint(root, Scope(base=base, cache=False))
-        commits = check_range(root, f"{base}..HEAD")["findings"] if base else []
-        name = current_branch(root)
-        branch = check_branch(root, name) if name else []
     except NvcError as err:
         return entry | {"reason": str(err)}
     bad = [c for c in commits if c["severity"] == "error"]
-    status = "failed" if bad or branch else code["status"]
+    status = "failed" if bad or problems else code["status"]
+    if unchecked and status == "passed":
+        status = "blocked"
     reasons = [f"{f['rule']} {f['path']}" for f in code["findings"]
                if f["severity"] == "error" and f["status"] in ("new", "worse")]
     reasons += [f"commit {c['commit']}: {c['message']}" for c in bad]
-    reasons += [f"branch {name}: {p}" for p in branch]
+    reasons += [*problems, *filter(None, [unchecked])]
     log = folder / "governance.json"
     folder.mkdir(parents=True, exist_ok=True)
     write_atomic(log, (json.dumps({"status": status, "code": code, "commits": commits,
-                                   "branch": branch}, indent=1, ensure_ascii=False)
+                                   "problems": problems}, indent=1, ensure_ascii=False)
                        + "\n").encode())
     return entry | {
         "status": status, "exit_code": {"passed": OK, "failed": FAILED}.get(status, BLOCKED),

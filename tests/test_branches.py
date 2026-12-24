@@ -52,7 +52,9 @@ def test_unclear_names_fail(project, name):
 def test_long_lived_branches_pass_only_when_the_project_already_has_them(project):
     assert check_branch(project, "main") == []
     assert any("workflow" in p for p in check_branch(project, "develop"))
-    git(project, "branch", "develop")
+    git(project, "checkout", "-q", "-b", "develop")
+    assert check_branch(project, "develop")  # just created: that is the change to ask about
+    commit(project, "[A](x): add one")
     assert check_branch(project, "develop") == []
 
 
@@ -134,3 +136,34 @@ def test_the_first_branch_of_an_empty_repository_is_fine(tmp_path):
     git(tmp_path, "init", "-q", "-b", "main")
     assert check_branch(tmp_path, "main") == []
     assert check_branch(tmp_path, "develop")
+
+
+def test_other_shared_branches_and_flat_names_are_a_convention_too(project):
+    for name in ("qa", "cart-page", "login-form", "order-list"):
+        git(project, "checkout", "-q", "-b", name, "main")
+        commit(project, "[A](x): add one")
+    assert check_branch(project, "qa") == []
+    assert check_branch(project, "refund-page") == []
+    assert check_branch(project, "stuff") and check_branch(project, "uat")
+
+
+def test_verify_notices_rewritten_history_and_unchecked_commits(project, tmp_path, monkeypatch):
+    from nhanviencuatoi.gates.evidence import verify
+    monkeypatch.setenv("NVC_STATE_DIR", str(tmp_path / "state"))
+    main(["init", "--project", str(project)])
+    commit(project, "[A](nvc): install tool")
+    commit(project, "[A](x): add two")
+    task = route("Fix typo in the footer") | {
+        "base_revision": git(project, "rev-parse", "HEAD").strip()}
+
+    def governance(task):
+        return next(c for c in verify(project, task)["commands"] if c["gate"] == "governance")
+
+    git(project, "reset", "-q", "--hard", "HEAD~1")
+    commit(project, "[A](x): add other")
+    assert governance(task)["status"] == "failed" and "rewritten" in governance(task)["reason"]
+    commit(project, "wip")
+    assert governance(task | {"base_revision": None})["status"] == "failed"
+    current = task | {"base_revision": git(project, "rev-parse", "HEAD").strip()}
+    git(project, "checkout", "-q", "--detach")
+    assert governance(current)["status"] == "blocked"

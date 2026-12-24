@@ -8,6 +8,7 @@ from typing import Any
 
 from .. import __version__
 from ..feedback.redaction import find_secrets
+from ..gates.approval import state_file
 from ..hashing import sha256
 from ..installer import write_atomic
 from ..paths import HOME
@@ -17,14 +18,15 @@ from .python_facts import python_facts
 from .script_facts import script_facts
 from .tree import Tree
 
-CACHE = f"{HOME}/cache/facts.json"
-_VERSION = f"{__version__}/1"
+_VERSION = f"{__version__}/2"
 _MEMBER = re.compile(r"\s*(?:readonly\s+)?[\w$-]+\??\s*:[^=()]*")  # a type member or CSS
 _STRINGS = re.compile(r"\"[^\"\n]*\"|'[^'\n]*'|`[^`\n]*`")
-_NO_STATEMENTS = {"css", "html", "sql", "shell"}
+NO_STATEMENTS = {"css", "html", "sql", "shell"}
+_FOR = re.compile(r"\bfor\s*\((?:[^()]|\([^()]*\))*\)")
+NO_DUPLICATION = {"css", "html"}
 _WINDOW = 10
 _NEAR = 0.8
-_SURE = frozenset({"private_key", "token"})
+SURE = frozenset({"private_key", "token"})
 
 
 def count_lines(text: str) -> int:
@@ -39,14 +41,13 @@ def _statements(line: str) -> int:
 def _dense(lines: list[str]) -> list[int]:
     """Lines that pack several statements together to look short."""
     return [n for n, line in enumerate(lines, 1)
-            if line.count(";") > 2 and not re.search(r"\bfor\s*\(", line)
-            and _statements(line) > 3]
+            if line.count(";") > 2 and _statements(_FOR.sub("for", line)) > 3]
 
 
 def file_facts(path: str, text: str) -> dict[str, Any]:
     kind = language(path)
     facts: dict[str, Any] = {"lines": count_lines(text)}
-    if kind not in _NO_STATEMENTS:
+    if kind not in NO_STATEMENTS:
         facts["dense"] = _dense(text.split("\n"))
     if kind == "python":
         facts |= python_facts(path, text)
@@ -57,9 +58,14 @@ def file_facts(path: str, text: str) -> dict[str, Any]:
     return facts
 
 
+def _text(raw: bytes) -> str:
+    text = raw.decode("utf-8", "replace").removeprefix("\ufeff")
+    return text.replace("\r\n", "\n").replace("\r", "\n")
+
+
 def _load_cache(tree: Tree) -> dict[str, Any]:
     with contextlib.suppress(OSError, ValueError, AttributeError):
-        data = json.loads((tree.root / CACHE).read_text("utf-8"))
+        data = json.loads(state_file(tree.root, "cache").read_text("utf-8"))
         if data.get("version") == _VERSION and isinstance(data["files"], dict):
             return dict(data["files"])
     return {}
@@ -78,16 +84,16 @@ def collect(tree: Tree, policy: Policy, use_cache: bool) -> tuple[Facts, dict[st
         if raw is None:
             continue
         digest = sha256(raw)
-        texts[path] = raw.decode("utf-8", "replace").replace("\r\n", "\n")
+        texts[path] = _text(raw)
         entry = known.get(path)
         if not isinstance(entry, dict) or entry.get("sha256") != digest or "facts" not in entry:
             entry = {"sha256": digest, "facts": file_facts(path, texts[path])}
         fresh[path] = entry
         facts[path] = entry["facts"]
     if use_cache and fresh != known and (tree.root / HOME).is_dir():
-        target = tree.root / CACHE
+        target = state_file(tree.root, "cache")  # outside the project: it vouches for files
         with contextlib.suppress(OSError):  # a cache is optional
-            target.parent.mkdir(exist_ok=True)
+            target.parent.mkdir(parents=True, exist_ok=True)
             write_atomic(target, json.dumps({"version": _VERSION, "files": fresh}).encode())
     return facts, texts
 
@@ -102,6 +108,8 @@ def _file_findings(path: str, fact: dict[str, Any], policy: Policy) -> list[Find
                              f"{kind.name}, {lines} of {kind.limit} lines", "warning"))
     if "parse_error" in fact:
         found.append(Finding("parse-error", path, 1, 0, fact["parse_error"]))
+    if "not_measured" in fact:
+        found.append(Finding("not-measured", path, 1, 0, fact["not_measured"]))
     for rule, key in (("dense-lines", "dense"), ("blanket-suppression", "suppressions")):
         if spots := fact.get(key):
             found.append(Finding(rule, path, len(spots), 0,
@@ -139,7 +147,7 @@ def duplication(texts: dict[str, str], targets: set[str], policy: Policy) -> lis
     """Blocks of ten equal lines, here and elsewhere. Reported for the changed files only."""
     places: dict[int, list[tuple[str, int]]] = defaultdict(list)
     normal = {p: _normal_lines(t) for p, t in texts.items()
-              if policy.kind(p).name != "test" and language(p) not in ("css", "html")}
+              if policy.kind(p).name != "test" and language(p) not in NO_DUPLICATION}
     windows: dict[str, list[int]] = {}
     for path, lines in normal.items():
         windows[path] = [hash(tuple(s for _, s in lines[i:i + _WINDOW]))
@@ -164,13 +172,18 @@ def duplication(texts: dict[str, str], targets: set[str], policy: Policy) -> lis
     return findings
 
 
+def unmeasured(tree: Tree, policy: Policy) -> list[Finding]:
+    return [Finding("not-measured", path, 1, 0, "the file is over 5 MB or its name is not UTF-8")
+            for path in tree.unmeasured() if language(path) and not policy.excluded_by(path)]
+
+
 def secrets(tree: Tree) -> list[Finding]:
     found = []
     for path in sorted(tree.changed):
         raw = tree.read(path)
         if raw is None or b"\0" in raw[:4096]:
             continue
-        hits = find_secrets(raw.decode("utf-8", "replace"), _SURE)
+        hits = find_secrets(raw.decode("utf-8", "replace"), SURE)
         if hits:
             found.append(Finding("secret", path, len(hits), 0,
                                  ", ".join(f"line {line} ({name})" for name, line in hits[:8])))
@@ -183,6 +196,7 @@ def analyse(tree: Tree, policy: Policy, use_cache: bool = True) -> tuple[list[Fi
              for check in (_file_findings, _function_findings) for f in check(path, fact, policy)]
     edges = import_edges(facts, Resolver(tree.files, tree.read))
     found += [*graph_findings(facts, edges, policy), *_unused_private(facts),
-              *duplication(texts, tree.changed, policy), *secrets(tree)]
+              *duplication(texts, tree.changed, policy), *secrets(tree),
+              *unmeasured(tree, policy)]
     disabled = set(policy.items("disabled"))
     return [f for f in found if f.rule not in disabled], facts

@@ -13,6 +13,7 @@ Trusted: the human at the terminal, the installed `nvc` package. Untrusted: repo
 | Agent loosens limits, adds exceptions or raises the debt baseline | Compared with the previous revision; needs approval outside the project | `test_governance.py`, `test_cli.py` | The first policy and baseline of a project only warn |
 | Agent rewrites or deletes published history | pre-push and pre-rebase hooks refuse | `test_hooks.py` | `--no-verify`, `reset --hard` and `branch -D` are not stoppable locally; use branch protection |
 | Installing hooks breaks existing ones | Refuses when any hook or `core.hooksPath` exists | `test_hooks.py` | None known |
+| Forged measurement cache | Kept outside the project, keyed by content; `nvc verify` does not use it | `test_governance_evasion.py` | Someone with your full shell can edit it |
 | Hung or noisy gate | Timeout kills the process group, output cap | `test_gates.py` | A child that starts its own session escapes the group |
 | Inspector used on a foreign site | Origin allowlist, loopback by default | inspector tests | User can widen the allowlist |
 | False "done" | Status is derived from exit codes; missing evidence is `unverified` | `test_gates.py`, benchmark `fake-success` | A gate that tests nothing still passes |

@@ -5,7 +5,7 @@ from typing import Any
 
 from .. import memory, schema
 from ..errors import NvcError
-from ..hashing import sha256
+from ..hashing import text_digest
 from ..mapping.files import source_files
 from ..mapping.graph import GRAPH
 from ..paths import HOME
@@ -29,13 +29,14 @@ def _json(tree: Tree, path: str) -> Any:
 def _map(tree: Tree) -> list[Finding]:
     graph = _json(tree, GRAPH)
     if graph is None:
-        return []
+        gone = tree.read_ref(GRAPH) is not None
+        return [Finding("map-stale", GRAPH, 1, 0, "the map was deleted")] if gone else []
     inputs = graph.get("inputs", {})
     options = (_json(tree, CONFIG) or {}).get("scan", {})
     present = set(tree.files)
     wanted = set(source_files(tree.root, options.get("include", ()), options.get("exclude", ())))
     stale = {p for p, digest in inputs.items() if (raw := tree.read(p)) is None
-             or sha256(raw) != digest} | ((wanted & present) - set(inputs))
+             or text_digest(raw) != digest} | ((wanted & present) - set(inputs))
     if not stale:
         return []
     return [Finding("map-stale", GRAPH, len(stale), 0, ", ".join(sorted(stale)[:8]),

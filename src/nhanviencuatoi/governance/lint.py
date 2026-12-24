@@ -1,18 +1,17 @@
 """Judge one change against policy, exceptions and accepted debt."""
 
-import os
+import re
 from collections import Counter
 from pathlib import Path
 from typing import Any
 
-from ..gates import approval
 from ..installer import BASELINE
 from . import linters
-from .baseline import accepted, parse_baseline
+from .baseline import accepted, moved, parse_baseline
 from .documents import document_findings
-from .engine import analyse
+from .engine import NO_DUPLICATION, NO_STATEMENTS, analyse, count_lines
 from .loosening import weaker
-from .policy import POLICY, Finding, Policy, expired, language, load_policy
+from .policy import POLICY, Finding, Policy, expired, language, load_policy, unknown_type
 from .tree import Scope, Tree, open_tree
 
 Report = dict[str, Any]
@@ -20,6 +19,8 @@ REMEDIES = {
     "file-size": "extract one responsibility into its own file; do not compress lines",
     "file-size-near": "plan the split before adding more",
     "dense-lines": "put one statement on each line",
+    "not-measured": "split or simplify it, or exclude it if it is generated",
+    "linter-config-changed": "check that no rule became weaker",
     "parse-error": "fix the syntax error",
     "function-size": "extract named steps",
     "function-params": "group related parameters",
@@ -46,13 +47,18 @@ REMEDIES = {
 _ALL = ("file-size", "dense-lines", "duplication")
 _CODE = ("unused-import", "blanket-suppression", "circular-dependency", "layer-violation")
 _PYTHON = ("dead-code", "function metrics")
+_TOOL_CONFIG = re.compile(r"(^|/)(\.eslintrc[^/]*|eslint\.config\.\w+|\.?oxlintrc\.json|"
+                          r"biome\.jsonc?|\.?ruff\.toml|\.flake8|\.?mypy\.ini|\.?pylintrc|tsconfig[^/]*\.json)$")
 _METRIC_RULES = {"function-size", "function-params", "function-nesting", "cyclomatic-complexity",
                  "cognitive-complexity"}
 
 
-def _judge(finding: Finding, policy: Policy, entries: list[dict[str, Any]], tree: Tree) -> Report:
+def _judge(finding: Finding, policy: Policy, entries: list[dict[str, Any]], tree: Tree,
+           names: dict[str, str]) -> Report:
     exception = policy.exception_for(finding)
-    old = accepted(entries, finding, tree.renamed)
+    old = accepted(entries, finding, names)
+    if old is not None:
+        old = _debt(tree, finding, old, names)
     if old is not None and finding.value <= old:
         status = "improved" if finding.value < old else "baseline"
     elif exception:
@@ -60,8 +66,8 @@ def _judge(finding: Finding, policy: Policy, entries: list[dict[str, Any]], tree
     else:
         status = "new" if old is None else "worse"
     evidence = finding.evidence
-    if old is not None and finding.path in tree.renamed:
-        evidence += f"; renamed from {tree.renamed[finding.path]}, run nvc baseline update"
+    if old is not None and finding.path in names:
+        evidence += f"; renamed from {names[finding.path]}, run nvc baseline update"
     return {"rule": finding.rule, "path": finding.path, "symbol": finding.symbol,
             "status": status, "severity": finding.severity, "value": finding.value,
             "threshold": finding.threshold, "baseline": old, "evidence": evidence,
@@ -89,9 +95,17 @@ def _exception_findings(policy: Policy, found: list[Finding], tree: Tree, everyt
     return result
 
 
-def _approved(root: Path, fingerprint: str) -> bool:
-    listed = os.environ.get("NVC_APPROVED_GOVERNANCE", "").replace(",", " ").split()
-    return fingerprint in listed or approval.is_approved(root, fingerprint)
+def _not_run(check: str, name: str, disabled: set[str]) -> str:
+    """Why a check did not run for a language, or an empty string."""
+    parts = _METRIC_RULES if check == "function metrics" else {check}
+    if off := sorted(parts & disabled):
+        return "disabled by policy: " + ", ".join(off)
+    scripts = check in _CODE and name in ("typescript", "vue", "svelte")
+    runs = {"file-size": True, "dense-lines": name not in NO_STATEMENTS,
+            "duplication": name not in NO_DUPLICATION,
+            "unused-import": name in ("python", "typescript")}.get(
+                check, scripts or name == "python")
+    return "" if runs else "no built-in analyser; add a linter to the policy"
 
 
 def _checks(files: set[str], judged: list[Report], policy: Policy) -> list[dict[str, str]]:
@@ -101,17 +115,28 @@ def _checks(files: set[str], judged: list[Report], policy: Policy) -> list[dict[
     rows = []
     for name in sorted({lang for f in files if (lang := language(f))}):
         for check in (*_ALL, *_CODE, *_PYTHON):
-            supported = (check in _ALL or name == "python"
-                         or (check in _CODE and name in ("typescript", "vue", "svelte")))
-            detail = ""
-            if check in disabled:
-                status, detail = "NOT_RUN", "disabled by policy"
-            elif not supported:
-                status, detail = "NOT_RUN", "no built-in analyser; add a linter to the policy"
-            else:
-                status = "FAIL" if (check, name) in failing else "PASS"
+            detail = _not_run(check, name, disabled)
+            status = "NOT_RUN" if detail else "FAIL" if (check, name) in failing else "PASS"
             rows.append({"check": check, "language": name, "status": status, "detail": detail})
-    return rows
+    unknown = {s for f in files if (s := unknown_type(f))}
+    return rows + [{"check": "file-size", "language": suffix, "status": "NOT_RUN",
+                    "detail": "unknown file type"}
+                   for suffix in sorted(unknown)]
+
+
+def _tools(tree: Tree) -> list[Finding]:
+    """Changed settings of other tools. Whether they became weaker needs a person."""
+    return [Finding("linter-config-changed", path, 1, 0, "settings of a checking tool", "warning")
+            for path in sorted(tree.changed)
+            if _TOOL_CONFIG.search(path) and tree.read_ref(path) is not None]
+
+
+def _debt(tree: Tree, finding: Finding, old: float, names: dict[str, str]) -> float:
+    """A file that already became smaller may not grow back to its old size."""
+    if finding.rule != "file-size" or finding.path not in tree.changed:
+        return old
+    before = tree.read_ref(names.get(finding.path, finding.path)) or tree.read_ref(finding.path)
+    return old if before is None else min(old, count_lines(before.decode("utf-8", "replace")))
 
 
 def _fails(item: Report) -> bool:
@@ -134,29 +159,31 @@ def run(root: Path, scope: Scope = Scope()) -> Report:  # noqa: B008  frozen, no
     found, facts = analyse(tree, policy, scope.cache)
     checks, extra, blocked = _linters(root, policy, scope)
     found += extra + document_findings(tree, policy)
-    found += _exception_findings(policy, found, tree, scope.everything)
+    found += _tools(tree) + _exception_findings(policy, found, tree, scope.everything)
     if not scope.everything:
         found = [f for f in found if f.in_scope(tree.changed)]
     agreed = []
     for change, serious in weaker(tree, policy):
-        if _approved(root, change.fingerprint):
+        if linters.approved(root, change.fingerprint):
             agreed.append(change.text)
         else:
             found.append(Finding("policy-loosened", change.path, 1, 0, change.text,
                                  "error" if serious else "warning"))
     entries = parse_baseline(tree.read(BASELINE))
-    judged = [_judge(f, policy, entries, tree) for f in found]
+    names = moved(tree, entries)
+    judged = [_judge(f, policy, entries, tree, names) for f in found]
     judged.sort(key=lambda j: (not _fails(j), j["severity"], j["path"], j["rule"]))
     for check in checks:
         if any(_fails(j) and j["rule"].startswith(f"{check['check']}:") for j in judged):
             check["status"] = "FAIL"
+    measured = {p for p in tree.changed & set(tree.files) if p in facts or unknown_type(p)}
     summary = Counter(f"{j['status']} {j['severity']}" for j in judged)
     return {"schema_version": 1,
             "status": ("failed" if any(map(_fails, judged)) else "blocked" if blocked
                        else "passed"),
             "scope": {"mode": scope.mode, "ref": tree.ref, "files": len(tree.changed)},
             "summary": dict(sorted(summary.items())), "findings": judged,
-            "checks": _checks(tree.changed & set(facts), judged, policy) + checks,
+            "checks": _checks(measured, judged, policy) + checks,
             "excluded": [{**e, "files": sum(policy.excluded_by(f) == e["pattern"]
                                             for f in tree.files)}
                          for e in policy.items("exclude")],

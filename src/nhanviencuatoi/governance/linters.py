@@ -1,6 +1,7 @@
 """Run a project's own linter and read its JSON. Anything but a clean run is not a pass."""
 
 import json
+import os
 import subprocess
 from collections import defaultdict
 from collections.abc import Iterator
@@ -18,6 +19,12 @@ Hit = tuple[str, str, int, str]  # file, rule, line, message
 
 def fingerprint(linter: dict[str, Any]) -> str:
     return sha256(b"linter:" + json.dumps(linter, sort_keys=True).encode())
+
+
+def approved(root: Path, digest: str) -> bool:
+    """By a person on this machine, or listed by the owner of the CI settings."""
+    listed = os.environ.get("NVC_APPROVED_GOVERNANCE", "").replace(",", " ").split()
+    return digest in listed or approval.is_approved(root, digest)
 
 
 def _ruff(data: Any) -> Iterator[Hit]:
@@ -56,7 +63,7 @@ def _group(root: Path, linter: dict[str, Any], output: str) -> list[Finding]:
 
 
 def _run(root: Path, linter: dict[str, Any]) -> tuple[str, str, list[Finding]]:
-    if not approval.is_approved(root, fingerprint(linter)):
+    if not approved(root, fingerprint(linter)):
         return "BLOCKED", "a person must run nvc approve --governance", []
     env = safe_environment()
     program = find_program(linter["argv"][0], root, env)

@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import Any
 
 from ..gitinfo import revision
-from ..hashing import sha256
+from ..hashing import text_digest
 from ..text import fold
 from .files import CODE, STYLES, source_files
 from .graph import GRAPH, Graph, load_raw, mark_stale_positions
@@ -163,7 +163,7 @@ class _Scan:
     def run(self) -> None:
         for path in sorted(self.files):
             raw = (self.root / path).read_bytes()
-            self.inputs[path] = sha256(raw)
+            self.inputs[path] = text_digest(raw)
             text = raw.decode("utf-8", "replace")
             if path.endswith(STYLES):
                 continue

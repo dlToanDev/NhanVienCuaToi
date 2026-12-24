@@ -24,10 +24,16 @@ METRICS: dict[str, float] = {
 LANGUAGES = {
     "python": (".py",),
     "typescript": (".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".mts", ".cts"),
-    "vue": (".vue",), "svelte": (".svelte",), "go": (".go",), "java": (".java",),
+    "vue": (".vue",), "svelte": (".svelte",), "astro": (".astro",),
+    "go": (".go",), "java": (".java",),
     "kotlin": (".kt",), "csharp": (".cs",), "ruby": (".rb",), "php": (".php",), "rust": (".rs",),
     "swift": (".swift",), "dart": (".dart",), "c": (".c", ".h", ".cpp", ".hpp", ".cc"),
     "css": (".css", ".scss", ".less"), "sql": (".sql",), "shell": (".sh",), "html": (".html",)}
+_NOT_CODE = {"", ".md", ".mdx", ".txt", ".rst", ".adoc", ".json", ".jsonc", ".yaml", ".yml",
+             ".toml", ".ini", ".cfg", ".conf",
+             ".env", ".example", ".lock", ".csv", ".xml", ".svg", ".png",
+             ".jpg", ".jpeg", ".gif", ".webp", ".ico", ".pdf", ".woff", ".woff2", ".ttf", ".map",
+             ".log", ".snap", ".patch", ".gitkeep", ".sum", ".mod", ".typed", ".pem", ".zip"}
 _LANGUAGE = {suffix: name for name, suffixes in LANGUAGES.items() for suffix in suffixes}
 _UI = (".tsx", ".jsx", ".vue", ".svelte")
 _SCRIPT = LANGUAGES["typescript"]
@@ -68,6 +74,12 @@ class Finding:
 
 def language(path: str) -> str | None:
     return _LANGUAGE.get(Path(path).suffix.lower())
+
+
+def unknown_type(path: str) -> str | None:
+    """A suffix nobody here can measure, unless it is plainly not code."""
+    suffix = Path(path).suffix.lower()
+    return None if suffix in _LANGUAGE or suffix in _NOT_CODE else suffix
 
 
 def _words(stem: str) -> list[str]:

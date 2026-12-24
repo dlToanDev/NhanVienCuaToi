@@ -10,7 +10,7 @@ from typing import Any
 from .errors import NvcError
 from .feedback.redaction import redact
 from .gitinfo import revision
-from .hashing import sha256
+from .hashing import sha256, text_digest
 from .installer import write_atomic
 from .paths import HOME, safe_path
 from .text import fold
@@ -36,7 +36,7 @@ def entries(root: Path, read: Callable[[str], bytes | None] | None = None
         for match in _ENTRY.finditer(text):
             meta = json.loads(match[3])
             source = content(meta["source"])
-            fresh = source is not None and sha256(source) == meta["sha256"]
+            fresh = source is not None and text_digest(source) == meta["sha256"]
             found.append({"kind": kind, "date": match[1], "text": match[2], "stale": not fresh,
                           "source": meta["source"], "id": meta["id"]})
     return found
@@ -59,7 +59,7 @@ def add(root: Path, kind: str, text: str, source: str) -> bool:
     old = target.read_text("utf-8") if target.exists() else f"# {kind.title()}s\n"
     if same:  # recorded again after its source changed: a confirmation
         old = "\n".join(line for line in old.split("\n") if f'"id": "{identity}"' not in line)
-    meta = json.dumps({"id": identity, "source": source, "sha256": sha256(path.read_bytes()),
+    meta = json.dumps({"id": identity, "source": source, "sha256": text_digest(path.read_bytes()),
                        "revision": revision(root)})
     line = f"- [{datetime.now(UTC).date().isoformat()}] {text} <!-- nvc {meta} -->\n"
     target.parent.mkdir(parents=True, exist_ok=True)

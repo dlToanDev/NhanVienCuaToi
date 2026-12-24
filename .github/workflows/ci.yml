@@ -11,6 +11,7 @@ jobs:
     timeout-minutes: 10
     env:
       BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+      DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
       BRANCH: ${{ github.head_ref || github.ref_name }}
       NVC_APPROVED_GOVERNANCE: ${{ vars.NVC_APPROVED_GOVERNANCE }}
     steps:
@@ -24,11 +25,12 @@ jobs:
       - run: python -m pip install .
       - run: nvc branch check --name "$BRANCH"
       - run: |
-          if [ -z "${BASE//0/}" ]; then
-            nvc commit check --range HEAD && nvc lint --all
-          else
-            nvc commit check --range "$BASE..HEAD" && nvc lint --base "$BASE"
+          if [ -z "${BASE//0/}" ]; then  # a new branch: compare with the default one
+            BASE="origin/$DEFAULT_BRANCH"
+            nvc lint --all
           fi
+          nvc commit check --range "$BASE..HEAD"
+          nvc lint --base "$BASE"
   python:
     strategy:
       fail-fast: false

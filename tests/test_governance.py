@@ -3,8 +3,8 @@ import sys
 
 import pytest
 from conftest import commit, git
+from govproject import found, lines, policy, put, run
 
-from nhanviencuatoi import schema
 from nhanviencuatoi.cli import main
 from nhanviencuatoi.errors import NvcError
 from nhanviencuatoi.gates import approval
@@ -17,34 +17,6 @@ from nhanviencuatoi.paths import HOME
 def state(tmp_path, monkeypatch):
     monkeypatch.setenv("NVC_STATE_DIR", str(tmp_path / "state"))
     monkeypatch.delenv("NVC_APPROVED_GOVERNANCE", raising=False)
-
-
-def put(root, path, text):
-    target = root / path
-    target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text(text, encoding="utf-8")
-
-
-def lines(n):
-    return "".join(f"export const v{i} = {i};\n" for i in range(n))
-
-
-def policy(root, **extra):
-    put(root, f"{HOME}/governance.json", json.dumps({"schema_version": 1, **extra}))
-
-
-def run(root, **options):
-    report = lint.run(root, lint.Scope(**options))
-    schema.validate("governance-report", report)
-    return report
-
-
-def found(report, rule, status=None):
-    return [
-        f
-        for f in report["findings"]
-        if f["rule"] == rule and (status is None or f["status"] == status)
-    ]
 
 
 # -- size ---------------------------------------------------------------------------------------
@@ -494,7 +466,7 @@ def test_path_alias_and_python_cycles(project):
     put(project, "src/b.ts", CYCLE["src/b.ts"])
     put(project, "src/pkg/__init__.py", "")
     put(project, "src/pkg/m.py", "from pkg import n\nprint(n)\n")
-    put(project, "src/pkg/n.py", "def f():\n    from . import m\n    return m\n\n\nprint(f)\n")
+    put(project, "src/pkg/n.py", "from . import m\nprint(m)\n")
     assert len(found(run(project), "circular-dependency")) == 2
 
 
@@ -706,12 +678,12 @@ def test_base_scope_needs_history(project):
         run(project, base="0" * 40)
 
 
-def test_cache_gives_the_same_answer_and_ignores_corruption(project):
+def test_cache_gives_the_same_answer_and_ignores_corruption(project, tmp_path):
     main(["init", "--project", str(project)])
     put(project, "src/pages/Home.tsx", lines(201))
     first = run(project)["findings"]
     assert run(project)["findings"] == first
-    cache = project / HOME / "cache/facts.json"
+    [cache] = (tmp_path / "state").glob("cache/*.json")
     cache.write_text("{broken", encoding="utf-8")
     assert run(project)["findings"] == first
 

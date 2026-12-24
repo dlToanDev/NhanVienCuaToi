@@ -7,8 +7,10 @@ from pathlib import Path
 from typing import Any
 
 from ..errors import NvcError
-from ..gitinfo import git
-from .policy import default_kind, language
+from ..feedback.redaction import find_secrets
+from ..gitinfo import blobs, git
+from .engine import SURE
+from .policy import Finding, Policy, default_kind, language, load_policy
 from .tree import name_status
 
 FORMAT = "[A](scope): purpose  (A add, U update, F fix a bug, D delete, R revert)"
@@ -35,7 +37,7 @@ def clean_message(text: str) -> str:
 
 
 def check_message(message: str, edited: bool = True) -> list[Item]:
-    lines = (clean_message(message) if edited else message.rstrip()).split("\n")
+    lines = (clean_message(message) if edited else message.strip()).split("\n")
     title, body = lines[0], "\n".join(lines[1:])
     match = _TITLE.fullmatch(title.rstrip())
     if match is None:
@@ -76,27 +78,70 @@ def staged_states(root: Path) -> dict[str, str]:
     return name_status(out or "")[0]
 
 
+def check_merge(message: str, states: dict[str, str]) -> list[Item]:
+    """A merge brings in commits. `states` is what it changes beyond both of its sides."""
+    title = message.strip().split("\n")[0]
+    if not re.match(r"Merge \S", title) and _TITLE.fullmatch(title) is None:
+        return [_item("error", "commit-format", f"keep Git's own merge title, or use {FORMAT}")]
+    own = [p for p, s in states.items() if s in "AD" and language(p)]
+    if own and _TITLE.fullmatch(title) is None:
+        return [_item("error", "merge-content", f"the merge adds or deletes {', '.join(own[:3])} "
+                      "by itself; put that in its own commit")]
+    return []
+
+
+def merge_states(root: Path) -> dict[str, str]:
+    """Staged changes that come from neither side of the merge in progress."""
+    out = git(root, "diff", "--cached", "--name-status", "-z", "--relative", "MERGE_HEAD") or ""
+    theirs, ours = name_status(out)[0], staged_states(root)
+    return {p: s for p, s in ours.items() if s in "AD" and theirs.get(p) == s}
+
+
+def _secrets(root: Path, sha: str, states: dict[str, str], policy: Policy) -> list[Item]:
+    """Every commit is published, also one whose secret the next commit deletes."""
+    names = {f"{sha}:./{p}": p for p, s in states.items() if s != "D"}
+    found = []
+    for name, raw in blobs(root, list(names)).items():
+        hits = [] if b"\0" in raw[:4096] else find_secrets(raw.decode("utf-8", "replace"), SURE)
+        finding = Finding("secret", names[name], len(hits), 0, "")
+        if hits and policy.exception_for(finding) is None:
+            found.append(_item("error", "secret", f"{names[name]} line {hits[0][0]} looks like a "
+                               f"{hits[0][1]}; rotate it, and ask the owner how to remove it from "
+                               "the history"))
+    return found
+
+
+def _check_one(root: Path, sha: str, policy: Policy) -> tuple[str, bool, list[Item]]:
+    raw = git(root, "log", "-1", "--format=%P%n%B", sha)
+    changes = git(root, "diff-tree", "--root", "-r", "-M", "--name-status", "-z", "--relative",
+                  "--no-commit-id", *(["-c"] if raw and " " in raw.split("\n")[0] else []), sha)
+    if raw is None or changes is None:
+        raise NvcError(f"git cannot read commit {sha}")
+    parents, _, message = raw.partition("\n")
+    states = name_status(changes)[0]
+    title = message.split("\n")[0]
+    if " " in parents:
+        found = check_merge(message, states)
+        return title, True, found + _secrets(root, sha, states, policy)
+    found = check_message(message, edited=False) + check_documents(states, message)
+    return title, False, found + _secrets(root, sha, states, policy)
+
+
 def check_revisions(root: Path, revisions: Iterable[str]) -> dict[str, Any]:
-    findings, checked = [], 0
+    findings, checked, merges = [], 0, 0
+    policy = load_policy(root)
     for sha in revisions:
-        message = git(root, "log", "-1", "--format=%B", sha)
-        changes = git(root, "diff-tree", "--root", "-r", "-M", "--name-status", "-z",
-                      "--no-commit-id", sha)
-        if message is None or changes is None:
-            raise NvcError(f"git cannot read commit {sha}")
-        checked += 1
-        title = message.split("\n")[0]
-        found = check_message(message, edited=False)
-        found += check_documents(name_status(changes)[0], message)
+        title, merge, found = _check_one(root, sha, policy)
+        checked, merges = checked + (not merge), merges + merge
         findings += [{**f, "title": title, "commit": sha[:12]} for f in found]
-    return {"checked": checked, "findings": findings}
+    return {"checked": checked, "merges": merges, "findings": findings}
 
 
 def check_range(root: Path, revisions: str) -> dict[str, Any]:
-    """Every non-merge commit of `base..head`. Missing history is an error, never a pass."""
+    """Every commit of `base..head`. Missing history is an error, never a pass."""
     listed = None
     if not revisions.startswith("-"):
-        listed = git(root, "rev-list", "--no-merges", "--reverse", revisions, "--")
+        listed = git(root, "rev-list", "--reverse", revisions, "--")
         base, dots, head = revisions.partition("..")
         if dots and listed is not None and git(root, "merge-base", base, head or "HEAD") is None:
             listed = None

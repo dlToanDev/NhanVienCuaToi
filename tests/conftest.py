@@ -10,7 +10,7 @@ def project(tmp_path):
     root.mkdir()
     (root / "README.md").write_text("demo\n", encoding="utf-8")
     git(root, "init", "-q", "-b", "main")
-    commit(root)
+    commit(root, "[A](demo): add project")
     return root
 
 
@@ -20,6 +20,6 @@ def git(root, *args):
                           cwd=root, check=True, capture_output=True, text=True).stdout
 
 
-def commit(root, message="c"):
+def commit(root, message="[A](demo): add files"):
     git(root, "add", "-A")
     git(root, "commit", "-q", "--allow-empty", "-m", message)

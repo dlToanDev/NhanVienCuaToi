@@ -11,7 +11,8 @@ from .policy import load_policy
 
 TYPES = ("feature", "fix", "hotfix", "refactor", "docs", "chore", "test", "perf", "release",
          "revert")
-LONG_LIVED = ("main", "master", "trunk", "develop", "development", "dev", "staging", "production")
+LONG_LIVED = ("main", "master", "trunk", "develop", "development", "dev", "staging", "production",
+              "qa", "uat", "preprod", "integration", "next")
 ALIASES = {"feature": ("feat", "features"), "fix": ("bugfix", "bug", "fixes"),
            "refactor": ("refactoring",), "docs": ("doc",), "chore": ("task",)}
 _KIND_TYPES = {"bugfix": "fix", "refactor": "refactor", "docs": "docs", "deploy": "release",
@@ -40,6 +41,22 @@ def current_branch(root: Path) -> str | None:
     return out.strip() if out else None
 
 
+def _just_created(root: Path, name: str) -> bool:
+    """Made here, without a commit of its own, and unknown to every remote."""
+    out = git(root, "reflog", "show", "--format=%gs", f"refs/heads/{name}", "--")
+    log = (out or "").split("\n")
+    known = git(root, "for-each-ref", "--format=%(refname)", f"refs/remotes/*/{name}")
+    return [*filter(None, log)][1:] == [] and log[0].startswith("branch: Created") and not known
+
+
+def is_long_lived(root: Path, name: str) -> bool:
+    return name in {*LONG_LIVED, *_rules(root).get("long_lived", ())}
+
+
+def _flat(name: str) -> bool:
+    return bool(re.fullmatch(r"[a-z0-9]+(-[a-z0-9]+)+", name))
+
+
 def _prefixes(names: set[str]) -> set[str]:
     """Prefixes at least two branches share: a convention, not an accident."""
     counts = Counter(n.split("/")[0] for n in names if "/" in n)
@@ -54,9 +71,9 @@ def check_branch(root: Path, name: str) -> list[str]:
     """Problems with a branch name; an empty list is a pass."""
     rules = _rules(root)
     names = existing_branches(root)
-    long_lived = {*LONG_LIVED, *rules.get("long_lived", ())}
-    if name in long_lived:
-        if name in names or name in rules.get("long_lived", ()):
+    if is_long_lived(root, name):
+        if name in rules.get("long_lived", ()) or (
+                name in names and not _just_created(root, name)):
             return []
         return [f"'{name}' would change the project's Git workflow; ask the owner first"]
     others = names - {name}
@@ -64,11 +81,17 @@ def check_branch(root: Path, name: str) -> list[str]:
     if ticket and sum(bool(_TICKET.match(n)) for n in others) >= 2:
         return []
     allowed = set(rules.get("types", ())) or {*TYPES, *_prefixes(others)}
+    if "types" not in rules and _flat(name) and sum(map(_flat, others)) >= 2:
+        return _slug_problems(name)  # the project writes names without a type
     kind, slash, slug = name.partition("/")
     if not slash or kind not in allowed:
         return [f"use <type>/<short-purpose>, with type one of {', '.join(sorted(allowed))}"]
     if kind == "release" and re.fullmatch(r"v?\d+(\.\d+)*([.-][A-Za-z0-9]+)*", slug):
         return []
+    return _slug_problems(slug)
+
+
+def _slug_problems(slug: str) -> list[str]:
     if not re.fullmatch(r"[A-Za-z0-9]+(?:[._/-][A-Za-z0-9]+)*", slug):
         return ["the purpose uses letters, digits and single dashes, without accents or spaces"]
     words = [w for w in re.split(r"[._/-]", slug.lower())

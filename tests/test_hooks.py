@@ -104,7 +104,7 @@ def test_existing_hook_is_preserved_and_nothing_is_installed(project):
     mine.write_text("#!/bin/sh\necho mine\n", encoding="utf-8")
     with pytest.raises(NvcError) as err:
         hooks.install(project)
-    assert err.value.exit_code == CONFLICT and "hooks run pre-commit" in str(err.value)
+    assert err.value.exit_code == CONFLICT and "--project '.' pre-commit" in str(err.value)
     assert files(project) == ["pre-commit"] and "echo mine" in mine.read_text("utf-8")
 
 

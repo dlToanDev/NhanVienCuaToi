@@ -13,7 +13,7 @@ from ..hashing import sha256
 from ..installer import write_atomic
 
 
-def _state_file(root: Path) -> Path:
+def state_file(root: Path, folder: str = "approvals") -> Path:
     explicit = os.environ.get("NVC_STATE_DIR")
     if explicit:
         base = Path(explicit)
@@ -21,7 +21,7 @@ def _state_file(root: Path) -> Path:
         base = Path(os.environ.get("LOCALAPPDATA", Path.home())) / "nvc"
     else:
         base = Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local/state") / "nvc"
-    return base / "approvals" / f"{sha256(str(root.resolve()).encode())[:24]}.json"
+    return base / folder / f"{sha256(str(root.resolve()).encode())[:24]}.json"
 
 
 def _fingerprint(value: Any) -> str:
@@ -38,7 +38,7 @@ def task_fingerprint(task: dict[str, Any]) -> str:
 
 def _approved(root: Path) -> list[str]:
     try:
-        data = json.loads(_state_file(root).read_text("utf-8"))
+        data = json.loads(state_file(root).read_text("utf-8"))
     except (OSError, ValueError):
         return []
     return [d for d in data if isinstance(d, str)] if isinstance(data, list) else []
@@ -54,7 +54,7 @@ def gates_approved(root: Path, config: dict[str, Any]) -> bool:
 
 
 def record(root: Path, fingerprint: str) -> None:
-    path = _state_file(root)
+    path = state_file(root)
     path.parent.mkdir(parents=True, exist_ok=True)
     entries = [e for e in _approved(root) if e != fingerprint] + [fingerprint]
     write_atomic(path, json.dumps(entries[-200:]).encode())

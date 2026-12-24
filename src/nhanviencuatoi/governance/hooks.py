@@ -1,16 +1,24 @@
 """Opt-in Git hooks. Existing hooks and custom hook folders are never touched."""
 
 import os
-import re
 import sys
+from collections.abc import Iterable
 from pathlib import Path
 
 from ..errors import CONFLICT, NvcError
 from ..gitinfo import git, published
 from ..hashing import sha256
 from ..installer import write_atomic
-from .branches import check_branch, current_branch
-from .commits import check_documents, check_message, check_range, check_revisions, staged_states
+from .branches import check_branch, current_branch, is_long_lived
+from .commits import (
+    check_documents,
+    check_merge,
+    check_message,
+    check_range,
+    check_revisions,
+    merge_states,
+    staged_states,
+)
 from .lint import Report, Scope, run
 
 NAMES = ("commit-msg", "pre-commit", "pre-push", "pre-rebase")
@@ -30,6 +38,10 @@ def _script(name: str, project: str) -> bytes:
     return f"#!/bin/sh\n{_MARK}{sha256(body.encode())}\n{body}".encode()
 
 
+def _place(project: str) -> bytes:
+    return ("--project '" + project.replace("'", "'\\''") + "' ").encode()
+
+
 def _is_ours(content: bytes) -> bool:
     """Written by us and unchanged since: the second line holds the digest of the rest."""
     parts = content.decode("utf-8", "replace").split("\n", 2)
@@ -46,8 +58,13 @@ def _folder(root: Path) -> tuple[Path, str]:
     return (root / place.strip()).resolve(), inside or "."
 
 
-def _chain(name: str) -> str:
-    return f'nvc hooks run {name} -- "$@"'
+def _chain(name: str, project: str) -> str:
+    place = project.replace("'", "'\\''")
+    return f"nvc hooks run --project '{place}' {name} -- \"$@\" || exit 1"
+
+
+def _lines(names: Iterable[str], project: str) -> str:
+    return "\n".join(f"  {n}: {_chain(n, project)}" for n in names)
 
 
 def plan(root: Path) -> list[tuple[Path, bytes]]:
@@ -56,7 +73,7 @@ def plan(root: Path) -> list[tuple[Path, bytes]]:
     custom = git(root, "config", "--get", "core.hooksPath")
     if custom:
         raise NvcError(f"core.hooksPath is {custom.strip()}, managed by another tool. Add these "
-                       "lines to its hooks:\n" + "\n".join(f"  {n}: {_chain(n)}" for n in NAMES),
+                       "lines to its hooks:\n" + _lines(NAMES, project),
                        CONFLICT)
     writes, foreign = [], []
     for name in NAMES:
@@ -65,13 +82,14 @@ def plan(root: Path) -> list[tuple[Path, bytes]]:
             current = path.read_bytes() if path.is_file() else b""
             if current == wanted:
                 continue
-            if path.is_symlink() or not _is_ours(current):
+            other = _place(project) not in current  # a hook for another folder of this repo
+            if path.is_symlink() or not _is_ours(current) or other:
                 foreign.append(name)
                 continue
         writes.append((path, wanted))
     if foreign:
         raise NvcError("nothing was installed; these hooks exist and stay as they are. Add to "
-                       "each:\n" + "\n".join(f"  {n}: {_chain(n)}" for n in foreign), CONFLICT)
+                       "each:\n" + _lines(foreign, project), CONFLICT)
     return writes
 
 
@@ -111,8 +129,9 @@ def anchor_git_environment() -> None:
 def check_commit_message(root: Path, file: Path) -> list[str]:
     message = file.read_text("utf-8", "replace")
     if git(root, "rev-parse", "-q", "--verify", "MERGE_HEAD"):
-        return []
-    found = check_message(message) + check_documents(staged_states(root), message)
+        return [i["message"] for i in check_merge(message, merge_states(root))]
+    edited = os.environ.get("GIT_EDITOR") != ":"  # with -m or -F git keeps lines that start with #
+    found = check_message(message, edited) + check_documents(staged_states(root), message)
     for item in found:
         if item["severity"] == "warning":
             print(f"warning  {item['message']}")
@@ -138,7 +157,7 @@ def check_push(root: Path, lines: list[str]) -> list[str]:
             result = check_range(root, f"{remote}..{local}")
         else:
             problems += [f"{name}: {p}" for p in _new_branch(root, name)]
-            fresh = git(root, "rev-list", "--no-merges", local, "--not", "--remotes") or ""
+            fresh = git(root, "rev-list", local, "--not", "--remotes") or ""
             result = check_revisions(root, fresh.split())
         problems += [f"{f['commit']} {f['title']}: {f['message']}" for f in result["findings"]
                      if f["severity"] == "error"]
@@ -149,7 +168,7 @@ def _new_branch(root: Path, name: str) -> list[str]:
     """A long-lived branch that is new to a remote with history changes the workflow."""
     remote = (git(root, "for-each-ref", "--format=%(refname)", "refs/remotes") or "").split()
     problems = check_branch(root, name)
-    if not problems and remote and "/" not in name and not re.match(r"[A-Z]+-\d", name):
+    if not problems and remote and is_long_lived(root, name):
         return [f"'{name}' does not exist on the remote; adding a long-lived branch changes the "
                 "Git workflow, ask the owner first"]
     return problems

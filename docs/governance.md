@@ -39,21 +39,28 @@ Errors: file size, function over 60 lines, unused import, unreachable code, new 
 - An exception covers one rule in one file up to one size, and stops working on its date.
 - A wildcard exclusion must name generated files. Secrets are still searched there.
 - Making the policy or the baseline weaker than in the previous revision fails until a person runs `nvc approve --governance`. In CI, put the printed fingerprint in the repository variable `NVC_APPROVED_GOVERNANCE`.
+- Deleting a rule file and creating it again is not a first policy: history is compared. A rule file that Git ignores is refused.
 - The first policy and the first baseline only produce warnings: review them before you commit them.
 
 ## Existing projects
 
-`nvc init` records today's violations in `governance-baseline.json`. They do not block unrelated work. A file in it may shrink or stay the same; growing it fails. `nvc baseline update` locks in improvements.
+`nvc init` records today's violations in `governance-baseline.json`. They do not block unrelated work. A file in it may shrink or stay the same; growing it fails, and a file that was committed smaller may not grow back. Renames are followed. `nvc baseline update` locks in every other improvement.
 
 ## Branches
 
-`<type>/<purpose>` with type feature, fix, hotfix, refactor, docs, chore, test, perf, release or revert. A prefix that two other branches already use counts as the project's convention, and so do ticket names such as `SHOP-12-cart`. `develop` and similar names pass only when the project already has them.
+`<type>/<purpose>` with type feature, fix, hotfix, refactor, docs, chore, test, perf, release or revert. A prefix that two other branches already use counts as the project's convention, and so do ticket names such as `SHOP-12-cart`. `develop` and similar names pass only when the project already has them; one that was just created does not count. Names without a type, such as `cart-page`, pass when two other branches look like that.
 
 ## Documents
 
 A commit that adds, removes or renames code, or changes dependencies or a schema, must also change a document or carry `Docs: none - <reason>`. `maps/features.json` links a feature to its code, documents and tests. These are freshness signals: no program here can tell whether the text is true.
 
+Merges keep Git's own title. Code that a merge adds by itself, beyond both sides, fails. Every commit in a range is searched for secrets, also when the next commit deletes them.
+
 ## What it cannot do
+
+- Someone with your full shell can set `NVC_APPROVED_GOVERNANCE`, edit the approval folder in your home directory, or change the CI file. The required check and a review of CI changes are what stops that.
+- Changed linter settings are pointed out as a warning; whether they became weaker is for a person to judge.
+- Pushed tags are not checked.
 
 - Function metrics and dead code are measured for Python only. Imports, cycles and layers cover Python, TypeScript and JavaScript. Everything else says `NOT_RUN`; add the project's own linter.
 - Import analysis of TypeScript is a lexer, not a compiler. Dynamic imports with computed paths are invisible.

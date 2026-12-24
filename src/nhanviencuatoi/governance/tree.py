@@ -5,7 +5,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from ..errors import NvcError
-from ..gitinfo import git
+from ..gitinfo import blobs, git, git_bytes
 from ..mapping.files import SKIP_DIRS
 
 MAX_BYTES = 5_000_000
@@ -31,13 +31,14 @@ class Tree:
     changed: set[str]
     ref: str | None = None
     renamed: dict[str, str] = field(default_factory=dict)  # new path: old path
-    from_index: set[str] = field(default_factory=set)
+    index: dict[str, bytes] = field(default_factory=dict)  # staged content that may differ
     staged: bool = False
+    in_git: bool = False
+    incoming: str | None = None  # the other side of a merge in progress
 
     def read(self, path: str) -> bytes | None:
-        if path in self.from_index:
-            out = git(self.root, "show", f":./{path}")
-            return None if out is None else out.encode()
+        if path in self.index:
+            return self.index[path]
         if self.staged and path not in self._tracked:
             return None
         target = self.root / path
@@ -46,11 +47,39 @@ class Tree:
         return target.read_bytes()
 
     def read_ref(self, path: str) -> bytes | None:
-        out = git(self.root, "show", f"{self.ref}:./{path}") if self.ref else None
-        return None if out is None else out.encode()
+        return self._show(self.ref, path) if self.ref else None
+
+    def _show(self, revision: str, path: str) -> bytes | None:
+        return git_bytes(self.root, "show", f"{revision}:./{path}")
+
+    def read_incoming(self, path: str) -> bytes | None:
+        return self._show(self.incoming, path) if self.incoming else None
+
+    def read_last(self, path: str) -> bytes | None:
+        """The reference version, or the last one in history when it was deleted before."""
+        found = self.read_ref(path)
+        if found is None and self.ref and (sha := self.last_change(path)):
+            found = self._show(f"{sha}^", path)
+        return found
+
+    def last_change(self, path: str) -> str | None:
+        out = git(self.root, "log", "-1", "--format=%H", self.ref, "--", path) if self.ref else None
+        return out.strip() or None if out else None
+
+    def renames_since(self, revision: str) -> dict[str, str]:
+        options = ["--cached"] if self.staged else []
+        out = git(self.root, "diff", "-M", "--name-status", "-z", "--relative", *options, revision)
+        return name_status(out or "")[1] | self.renamed
+
+    def unmeasured(self) -> list[str]:
+        """Files that exist but whose content or name cannot be read."""
+        large = [p for p in self.files if p not in self.index and (f := self.root / p).is_file()
+                 and not f.is_symlink() and f.stat().st_size > MAX_BYTES]
+        return large + self.unreadable
 
     def __post_init__(self) -> None:
         self._tracked = set(self.files)
+        self.unreadable = [p for p in self.files if "\ufffd" in p]
 
 
 def _split(text: str | None) -> list[str]:
@@ -88,6 +117,21 @@ def merge_base(root: Path, base: str) -> str:
     return found.strip()
 
 
+def _index_content(root: Path) -> dict[str, bytes]:
+    """Content of staged files whose working copy differs, or that git was told not to look at."""
+    names = set(_split(git(root, "diff", "--name-only", "-z", "--relative")))
+    names |= {e[2:] for e in _split(git(root, "ls-files", "-v", "-z"))
+              if e[0].islower() or e[0] == "S"}
+    shas = {}
+    for entry in _split(git(root, "ls-files", "-s", "-z")):
+        meta, _, path = entry.partition("\t")
+        mode, sha, stage = meta.split()
+        if path in names and stage == "0" and mode.startswith("100"):
+            shas[path] = sha
+    content = blobs(root, sorted(set(shas.values())))
+    return {p: content[s] for p, s in shas.items() if s in content}
+
+
 def open_tree(root: Path, scope: Scope) -> Tree:
     listed = git(root, "ls-files", "-z", "--cached", "--others", "--exclude-standard")
     if listed is None:
@@ -102,15 +146,17 @@ def open_tree(root: Path, scope: Scope) -> Tree:
     if scope.staged:
         diff = git(root, *options, "--cached")
         files = sorted(set(_split(listed)) - untracked)
-        modified = set(_split(git(root, "diff", "--name-only", "-z", "--relative")))
+        index = _index_content(root)
     else:
         diff = git(root, *options, ref) if ref else ""
-        files = sorted(p for p in set(_split(listed)) if (root / p).is_file())
-        modified = set()
+        files = sorted(p for p in set(_split(listed)) if "\ufffd" in p or (root / p).is_file())
+        index = {}
     if diff is None:
         raise NvcError("git could not list the changes")
     states, renamed = name_status(diff)
     changed = set(states) if scope.staged else set(states) | untracked
     if scope.everything or (ref is None and not scope.staged):
         changed = set(files) | changed
-    return Tree(root, files, changed, ref, renamed, modified, scope.staged)
+    merging = None if scope.base else git(root, "rev-parse", "-q", "--verify", "MERGE_HEAD")
+    return Tree(root, files, changed, ref, renamed, index, scope.staged, True,
+                merging.strip() if merging else None)
