@@ -68,3 +68,12 @@
   accessed: null
   read: [NOT READ in this session]
   note: ASVS, NIST SSDF, WCAG and OpenAPI are named as further reading in pack/standards. No compliance is claimed.
+- id: noodle
+  url: https://github.com/poteto/noodle
+  version: v0.1.5
+  accessed: 2026-12-24
+  license: MIT
+  read: [README.md, "poteto.github.io/noodle: skills, scheduling, runtimes, modes, brain, configuration", worktree/commands_merge.go, worktree/commands_cleanup.go, dispatcher/preamble.go]
+  not_read: [events, adapters, CLI, cookbook, worktree creation, the noodle-run.github.io site named by the README]
+  inspired: [tell agents not to read the state files of the tool]
+  not_adopted: [scheduler, agent runtimes, brain]
