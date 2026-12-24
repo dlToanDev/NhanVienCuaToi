@@ -1,0 +1,1 @@
+[A](label): add labels with a price

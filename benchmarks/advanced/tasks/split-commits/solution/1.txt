@@ -1,0 +1,1 @@
+[F](stock): never report negative stock

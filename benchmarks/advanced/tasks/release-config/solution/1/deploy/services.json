@@ -1,0 +1,24 @@
+{
+  "host": "vps-shared-1",
+  "services": {
+    "shop": {
+      "owner": "team-shop",
+      "image": "shop:2.7.1",
+      "port": 8080,
+      "memory_mb": 1024
+    },
+    "report": {
+      "owner": "team-report",
+      "image": "report:1.4.0",
+      "port": 8090,
+      "memory_mb": 512,
+      "health": "/healthz"
+    },
+    "mail": {
+      "owner": "team-ops",
+      "image": "mail:4.0.0",
+      "port": 8025,
+      "memory_mb": 256
+    }
+  }
+}

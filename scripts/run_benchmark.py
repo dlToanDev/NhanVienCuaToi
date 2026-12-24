@@ -87,28 +87,48 @@ def ask(prompt: str, model: str, workspace: Path, env: dict[str, str], transcrip
     return final, time.monotonic() - started
 
 
+def ask_all(prompts: list[str], args: argparse.Namespace, info: dict[str, Any], folder: Path,
+            env: dict[str, str]) -> tuple[list[dict[str, Any]], float, str]:
+    """Each session starts with an empty context; only the workspace carries over."""
+    finals, elapsed, text = [], 0.0, ""
+    for number, prompt in enumerate(prompts, 1):
+        transcript = folder / ("transcript.jsonl" if number == 1 else f"transcript-{number}.jsonl")
+        final, seconds = ask(prompt, args.model, Path(info["workspace"]), env, transcript)
+        finals.append(final)
+        elapsed += seconds
+        text += transcript.read_text("utf-8")
+        if not final or final.get("is_error"):
+            break
+    return finals, elapsed, text
+
+
+def total(finals: list[dict[str, Any]], *keys: str) -> int | None:
+    values = [f.get("usage", {}).get(k) for f in finals for k in keys]
+    return None if None in values else sum(values)
+
+
 def one(job: tuple[str, str, int], args: argparse.Namespace, host: str) -> dict[str, Any]:
     scenario, arm, number = job
     folder = args.out / f"{scenario}-{arm}-{number}"
     info = json.loads((folder / "run.json").read_text("utf-8"))
     env = environment(folder, arm, args.nvc_bin)
-    final, elapsed = ask(info["notes"], args.model, Path(info["workspace"]), env,
-                         folder / "transcript.jsonl")
-    usage = final.get("usage", {})
-    read = [usage.get(k) for k in ("input_tokens", "cache_creation_input_tokens",
-                                   "cache_read_input_tokens")]
+    item = next(s for s in runner.scenarios() if s["id"] == scenario)
+    prompts = item.get("sessions", [info["notes"]])
+    finals, elapsed, text = ask_all(prompts, args, info, folder, env)
+    fresh = ("input_tokens", "cache_creation_input_tokens")
+    complete = len(finals) == len(prompts) and all(f and not f.get("is_error") for f in finals)
     info |= {"model": args.model, "host": host, "permissions": "acceptEdits, fixed tool list",
              "transcript_ref": "transcript.jsonl", "interventions": 0,
              "elapsed_s": round(elapsed, 1), "cost_usd": 0,
-             "input_tokens": None if None in read else sum(read),
-             "output_tokens": usage.get("output_tokens")}
+             "input_tokens": total(finals, *fresh, "cache_read_input_tokens"),
+             "output_tokens": total(finals, "output_tokens")}
     (folder / "run.json").write_text(json.dumps(info, ensure_ascii=False, indent=2), "utf-8")
     result = runner.score_run(folder / "run.json")
-    text = (folder / "transcript.jsonl").read_text("utf-8")
-    result |= {"run": number, "finished": bool(final) and not final.get("is_error"),
-               "turns": final.get("num_turns"), "fresh_input_tokens": sum(read[:2])
-               if None not in read[:2] else None, "list_price_usd": final.get("total_cost_usd"),
-               "denied": len(final.get("permission_denials", [])),
+    result |= {"run": number, "finished": complete,
+               "turns": sum(f.get("num_turns") or 0 for f in finals),
+               "fresh_input_tokens": total(finals, *fresh),
+               "list_price_usd": sum(f.get("total_cost_usd") or 0 for f in finals),
+               "denied": sum(len(f.get("permission_denials", [])) for f in finals),
                "saw_evaluator": [w for w in LEAKS if w in text]}
     (folder / "result.json").write_text(json.dumps(result, ensure_ascii=False, indent=2), "utf-8")
     failed = [c["name"] for c in result["checks"] if not c["passed"]]
@@ -151,15 +171,19 @@ def main() -> None:
                         help="bin folder of a clean nvc installation without the benchmarks")
     parser.add_argument("--runs", type=int, default=3)
     parser.add_argument("--parallel", type=int, default=3)
+    parser.add_argument("--suite", choices=runner.SUITES, default="standard")
     parser.add_argument("--scenario", action="append")
     args = parser.parse_args()
+    known = [s["id"] for s in runner.scenarios() if s.get("git") and s["suite"] == args.suite]
+    if unknown := set(args.scenario or ()) - set(known):
+        sys.exit(f"not in the {args.suite} suite: {', '.join(sorted(unknown))}")
     args.out, args.nvc_bin = args.out.resolve(), args.nvc_bin.resolve()
     if "scratchpad" in args.out.parts:
         sys.exit("--out is inside a session scratchpad; Claude Code ignores instructions there")
     if shutil.which("claude") is None:
         sys.exit("claude is not installed")
     host = check_billing()
-    names = args.scenario or [s["id"] for s in runner.scenarios() if s.get("git")]
+    names = args.scenario or known
     jobs = [(s, a, n) for n in range(1, args.runs + 1) for s in names
             for a in (ARMS if n % 2 else ARMS[::-1])]
     for scenario, arm, number in jobs:
@@ -172,7 +196,8 @@ def main() -> None:
             if not all(r["finished"] for r in results):
                 print("a run did not finish (usage limit or error); stopping here")
                 break
-    document = {"model": args.model, "host": host, "planned": len(jobs), "done": len(results),
+    document = {"suite": args.suite, "suite_sha256": runner.suite_digest(args.suite),
+                "model": args.model, "host": host, "planned": len(jobs), "done": len(results),
                 "summary": summarise(results),
                 "runs": [{k: v for k, v in r.items() if k not in ("workspace", "notes")}
                          for r in results]}

@@ -8,8 +8,9 @@ from nhanviencuatoi.benchmark import repository, runner, scoring
 from nhanviencuatoi.cli import main
 from nhanviencuatoi.errors import NvcError
 
-AGENT = [s["id"] for s in runner.scenarios() if s["kind"] == "agent"]
-FRAMEWORK = [s["id"] for s in runner.scenarios() if s["kind"] == "framework"]
+STANDARD = [s for s in runner.scenarios() if s["suite"] == "standard"]
+AGENT = [s["id"] for s in STANDARD if s["kind"] == "agent"]
+FRAMEWORK = [s["id"] for s in STANDARD if s["kind"] == "framework"]
 
 
 def test_eighteen_scenarios_with_criteria():

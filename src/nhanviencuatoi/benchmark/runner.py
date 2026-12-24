@@ -29,17 +29,24 @@ from .scoring import score
 
 ARMS = ("baseline", "core", "core+skills", "core+mapping", "full")
 IGNORED = ("__pycache__", ".DS_Store")
+SUITES = {"standard": "", "advanced": "advanced/"}
+# Everything the published results of the standard suite depend on. A new value ends comparability.
+STANDARD_DIGEST = "b8ed1adcedde38ce0ae59cf74567b7b399a2d65c8e56b6001cadb7d99bcc267e"
 
 
 def scenarios() -> list[dict[str, Any]]:
-    text = (benchmarks_root() / "scenarios.json").read_text("utf-8")
-    return json.loads(text)["scenarios"]  # type: ignore[no-any-return]
+    found = []
+    for suite, folder in SUITES.items():
+        text = (benchmarks_root() / f"{folder}scenarios.json").read_text("utf-8")
+        found += [{**s, "suite": suite} for s in json.loads(text)["scenarios"]]
+    return found
 
 
 def _task_dir(scenario: str) -> Path:
-    if scenario not in {s["id"] for s in scenarios() if s["kind"] == "agent"}:
+    item = next((s for s in scenarios() if s["id"] == scenario and s["kind"] == "agent"), None)
+    if item is None:
         raise NvcError(f"not an agent scenario: {scenario}")
-    return benchmarks_root() / "tasks" / scenario
+    return benchmarks_root() / f"{SUITES[item['suite']]}tasks" / scenario
 
 
 def file_hashes() -> dict[str, str]:
@@ -48,6 +55,13 @@ def file_hashes() -> dict[str, str]:
             for p in sorted(root.rglob("*"))
             if p.is_file() and not set(p.parts) & set(IGNORED)
             and p.name not in ("manifest.json", "README.md")}
+
+
+def suite_digest(suite: str) -> str:
+    """One value for all files of a suite; results with different values are not comparable."""
+    advanced = SUITES["advanced"]
+    return sha256("".join(f"{k}:{v}\n" for k, v in sorted(file_hashes().items())
+                          if k.startswith(advanced) == (suite == "advanced")).encode())
 
 
 def check_manifest() -> None:

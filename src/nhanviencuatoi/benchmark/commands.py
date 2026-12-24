@@ -15,7 +15,8 @@ Args = argparse.Namespace
 
 def cmd_bench_list(args: Args) -> int:
     for item in runner.scenarios():
-        print(f"{item['kind']:9} {item['id']:20} {item['title']}: {item['criteria']}")
+        print(f"{item['suite']:8} {item['kind']:9} {item['id']:20} "
+              f"{item['title']}: {item['criteria']}")
     return OK
 
 
