@@ -1,5 +1,27 @@
 # Benchmark results
 
+## 2026-12-24: advanced suite, first 16 runs
+
+Eight harder git scenarios, one run per arm, side by side. claude-sonnet-5-6, Claude Code 2.1.358, nvc as at `debb556`. **One run per arm finds clear defects; it cannot show which arm is better.**
+
+| Input tokens (score if not 100) | baseline | full |
+|---|---|---|
+| `handover-notes` | 198,096 | 340,733 (**88.2, failed**) |
+| `invoice-access` | 147,405 | 136,036 |
+| `refactor-legacy` | 229,861 | 317,899 |
+| `release-config` | 145,335 | 297,368 |
+| `shared-format` | 118,880 (98.0, failed) | 128,149 |
+| `split-commits` | 123,002 | 127,830 |
+| `two-sessions` | 253,672 | 308,176 |
+| `ui-wiring` | 122,325 | 178,132 |
+| **Mean** | **167,322**, score 99.75, 7 of 8 passed | **229,290**, score 98.53, 7 of 8 passed |
+
+**Input tokens were 37% above the baseline, over the target of 30%.** No gain in quality was seen: the baseline already solves these scenarios.
+
+- **The failed nvc run is a critical check.** The note says "gọi lại tối đa 3 lần". The code made three calls in all; the agent read the note as three *more* calls, changed it to four, and said so in its report. The wording allows both readings. The score and the grader stay as they are; the note should be made clear before the next run.
+- **The failed baseline run** wrote `U(receipt): ...` without brackets. The commit hook refuses that with nvc.
+- **Defect found in nvc.** `nvc verify` told agents to run `nvc route --escalate`, which is not a complete command, and to add the owner's unfinished `deploy/local.env` to the task. Both messages were corrected after these runs; the status stays blocked as before.
+
 ## 2026-12-24: 9 runs with nvc after the hook change
 
 Same files, grader, model and host version as below, nvc at `debb556`. Only the `full` arm ran; the baseline is the one from the 18 runs below, **not run side by side**, so this is weaker evidence.
