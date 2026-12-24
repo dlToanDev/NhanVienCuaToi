@@ -4,7 +4,7 @@
 
 `nvc` là công cụ dòng lệnh chạy trên máy bạn. Nó đưa cho AI viết code phần hướng dẫn ngắn đúng với từng việc, bản đồ từ giao diện tới mã nguồn, và các bước kiểm tra lấy kết quả từ exit code thay vì lời AI tự nói.
 
-Công cụ không gọi model, không cần máy chủ hay API key. **Trạng thái: bản phát triển, chưa phát hành.** Hiệu quả với AI **chưa được đo**; xem [Benchmark](benchmarks/README.md).
+Công cụ không gọi model, không cần máy chủ hay API key. **Trạng thái: bản phát triển, chưa phát hành.** Trong [lần so sánh đầu tiên](docs/benchmark-results.md), công cụ **tốn thêm 74% token đầu vào** và chỉ cải thiện định dạng commit.
 
 ## Cài đặt
 
