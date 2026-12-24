@@ -1,5 +1,24 @@
 # Benchmark results
 
+## 2026-12-24: 9 runs with nvc after the hook change
+
+Same files, grader, model and host version as below, nvc at `debb556`. Only the `full` arm ran; the baseline is the one from the 18 runs below, **not run side by side**, so this is weaker evidence.
+
+| Mean of 9 runs | baseline, earlier | full at `3d99fa7` | full at `debb556` |
+|---|---|---|---|
+| Score | 98.14 | 97.99 | **100** |
+| Runs that passed | 8 | 7 | **9** |
+| Input tokens, cache included | 185,514 | 328,653 | **306,407** |
+| Against that baseline | | +77% | **+65%** |
+| Input tokens outside cache reads | 17,669 | 21,960 | 21,601 |
+| Calls to the model | 7.7 | 11.9 | 11.1 |
+| `nvc verify` in the agent's commands, all runs | | 34 | 15 |
+| Seconds | 38 | 50 | 51 |
+
+Input tokens with nvc, before and now: `dirty-branch` 230,104 and 246,130; `legacy-intent` 346,409 and 387,436; `page-mapping` 409,447 and 285,655.
+
+**The score target of 99 was met in this set; the target of 220,000 input tokens was missed.** The 7% fewer tokens are well inside the spread between runs (standard deviation 103,588 and 70,635), and two of three scenarios went up, so no saving is proven. Agents did call `nvc verify` less than half as often, which is what the hook change was for. Two changes were measured together, the hook and the named warnings, so their effects cannot be told apart.
+
 ## 2026-12-24: 18 runs after the two-command change
 
 Same files, grader, model, host version and arms as the first 18 runs, nvc at `3d99fa7`.

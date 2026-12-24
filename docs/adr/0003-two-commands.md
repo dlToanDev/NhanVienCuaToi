@@ -31,7 +31,7 @@ Not measured: tokens per category. The transcripts hold characters, and one shel
 - **Hooks and `nvc verify` name each new warning.** A first version printed only their number, and agents ran more commands to find out what it meant.
 - **Estimates use 2.3 bytes per token**, measured on the installed block. The former 4 reported about 40% too little.
 
-- **The commit hook updates the map**, so one `nvc verify` serves a task with several commits. The hook changes the index only when a stale map is the single problem. The effect on tokens is not measured yet.
+- **The commit hook updates the map**, so one `nvc verify` serves a task with several commits. The hook changes the index only when a stale map is the single problem. In nine runs agents called `nvc verify` less than half as often; a saving in tokens is [not proven](../benchmark-results.md).
 
 ## Ideas from Noodle, proposed only
 
