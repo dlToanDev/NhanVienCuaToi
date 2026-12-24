@@ -1,5 +1,27 @@
 # Benchmark results
 
+## 2026-12-24: 18 runs after the two-command change
+
+Same files, grader, model, host version and arms as the first 18 runs, nvc at `3d99fa7`.
+
+| Mean of 9 runs | baseline, first | baseline, now | full, first | full, now |
+|---|---|---|---|---|
+| Score | 99.69 (corrected) | 98.14 | 100 (corrected) | 97.99 |
+| Runs that passed | 8 | 8 | 9 | 7 |
+| Input tokens, cache included | 201,601 | 185,514 | 350,476 | **328,653** |
+| Against the baseline of the same day | | | +74% | **+77%** |
+| Input tokens outside cache reads | 17,044 | 17,669 | 27,470 | 21,960 |
+| Calls to the model | 8.3 | 7.7 | 11.0 | 11.9 |
+| Context added during the run | 10,334 | 10,960 | 19,521 | 14,185 |
+| Seconds | 36.3 | 38 | 50.8 | 50 |
+
+Input tokens with nvc, first and now: `dirty-branch` 287,604 and 230,104; `legacy-intent` 427,877 and 346,409; `page-mapping` 335,946 and 409,447.
+
+**Both targets were missed**: 220,000 input tokens and a score of 99. The 6% fewer tokens are well inside the spread between runs (standard deviation 77,568 and 103,588), so no saving is proven. Less text was added per run, but agents made more calls, and calls cost more than text.
+
+- **A change made here caused extra calls.** The commit hook had been shortened to a count such as "1 new warning". In at least four runs the agent said it was looking up that warning and ran more commands. The hook and `nvc verify` now name each warning. The effect of this fix is not measured.
+- **Failed checks.** One nvc run put a fix and a feature in one commit; nvc only warns about that. One run in each arm made two branches where the grader allows one; no history was lost. The grader was not changed.
+
 ## 2026-12-24: one pair after the two-command change
 
 Same scenario files, model, host version and arms as below, nvc at `bf8f202`. One pair of `page-mapping`, chosen before the run because its earlier mean with nvc was closest to the overall mean.

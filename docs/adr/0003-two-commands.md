@@ -28,7 +28,7 @@ Not measured: tokens per category. The transcripts hold characters, and one shel
 - **Programs say what programs know**: room left, old debt, unfinished files, commits so far, stale memory. The feature map and the commit check are mentioned only when they apply.
 - **Staleness is checked, not assumed.** Lessons whose source changed are left out; the map is scanned again when code files came or went.
 - **`nvc verify` never accepts a new risk by itself.** That run stays blocked; the task grows and its new rules are printed.
-- **A passing hook prints one line.**
+- **Hooks and `nvc verify` name each new warning.** A first version printed only their number, and agents ran more commands to find out what it meant.
 - **Estimates use 2.3 bytes per token**, measured on the installed block. The former 4 reported about 40% too little.
 
 ## Ideas from Noodle, proposed only

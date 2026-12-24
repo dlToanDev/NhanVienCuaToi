@@ -27,6 +27,6 @@ A separate reviewer ran experiments against the code and reported 12 problems, a
 ## Next
 
 1. Owner: review and commit, create the GitHub repository, let CI run on three systems.
-2. Repeat the 18 runs with the [two-command change](adr/0003-two-commands.md); one pair was not enough to prove a saving. Then a first run of the advanced suite.
+2. Fewer calls per task: the [two-command change](adr/0003-two-commands.md) did not reduce total tokens in [18 runs](benchmark-results.md). Then a first run of the advanced suite.
 3. Claude Code adapter, with its own integration check.
 4. Inspector sessions behind a login.
