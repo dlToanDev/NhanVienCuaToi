@@ -297,3 +297,20 @@ def test_with_hooks_one_verify_is_enough_for_several_commits(run, project):
     out = run("prepare", "Thêm ô tìm kiếm")[1]
     assert "once, before the last commit: nvc verify" in out and "hook" in out
     assert "before committing: nvc verify" not in out
+
+
+def test_commands_suggested_by_verify_exist_and_work(run, project):
+    run("prepare", "Fix typo in the footer")
+    put(project, "deploy/prod.env.ts", lines(3))
+    out = run("verify")[1]
+    assert "route --escalate" not in out and "nvc prepare --path" in out
+    assert run("prepare", "--path", "deploy/prod.env.ts")[0] == 0
+    assert "not in the task" not in run("verify")[1]
+
+
+def test_risky_files_the_owner_left_unfinished_block_but_are_not_offered_to_the_agent(run, project):
+    put(project, "deploy/local.ts", lines(3))
+    run("prepare", "Fix typo in the footer")
+    code, out = run("verify")
+    assert code == 3 and "deploy/local.ts" in out
+    assert "leave them alone" in out and "not in the task" not in out

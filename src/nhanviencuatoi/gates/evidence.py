@@ -133,6 +133,21 @@ def _govern(root: Path, base: str | None, folder: Path) -> dict[str, Any]:
         "reason": "; ".join(reasons[:5]) or None}
 
 
+def _unlisted(task: dict[str, Any], files: list[str]) -> list[str]:
+    """Risky files that nobody listed: the task's own, and those the owner left unfinished."""
+    outside = [f for f in files if APPROVAL_RISKS & set(path_risks(f))
+               and f not in task["relevant_paths"]]
+    blockers = []
+    earlier = [f for f in outside if f in task.get("unfinished", ())]
+    if earlier:
+        blockers.append("risky files were unfinished before this task: " + ", ".join(earlier[:10])
+                        + "; leave them alone and tell the user, a person must check them")
+    if outside := [f for f in outside if f not in earlier]:
+        blockers.append("these files need approval but are not in the task: "
+                        + ", ".join(outside[:10]) + "; run nvc prepare --path <file>")
+    return blockers
+
+
 def _review_changes(task: dict[str, Any], files: list[str] | None) -> tuple[list[str], list[str]]:
     """Blockers and risks that follow from what was really changed."""
     if files is None:
@@ -141,15 +156,11 @@ def _review_changes(task: dict[str, Any], files: list[str] | None) -> tuple[list
     rerouted = escalate(task, files)
     if MODES.index(rerouted["mode"]) > MODES.index(task["mode"]):
         blockers.append(f"changed files raise the mode from {task['mode']} to "
-                        f"{rerouted['mode']}; run nvc route --escalate")
+                        f"{rerouted['mode']}; run nvc prepare --path <file>")
     if new := [r for r in rerouted["risk_flags"] if r not in task["risk_flags"]]:
         blockers.append(f"changed files add risks the task does not list: {', '.join(new)}; "
-                        "run nvc route --escalate")
-    outside = [f for f in files if APPROVAL_RISKS & set(path_risks(f))
-               and f not in task["relevant_paths"]]
-    if outside:
-        blockers.append("these files need approval but are not in the task: "
-                        + ", ".join(outside[:10]) + "; run nvc route --escalate --path <file>")
+                        "run nvc prepare --path <file>")
+    blockers += _unlisted(task, files)
     if tests := changed_tests(files):
         risks.append("tests changed, check they were not weakened: " + ", ".join(tests[:10]))
     return blockers, risks
