@@ -164,3 +164,39 @@ def test_compiled_files_in_an_installed_package_are_ignored(tmp_path):
     shutil.copytree(task / "workspace", root)
     repository.start(task, root)
     repository.solve(task, root)
+
+
+BUTTON = "behaviour: the page offers the export"
+VIA_HELPER = "\nexport function downloadCsv(orders) {\n  save(toCsv(orders));\n}\n"
+
+
+@pytest.mark.parametrize(("name", "handler", "helper", "expected"), [
+    ("downloadCsv", "() => downloadCsv(visible)", VIA_HELPER, True),  # every agent did this
+    ("toCsv", "() => save(toCsv(visible))", "", True),
+    ("downloadCsv", "() => downloadCsv(visible)",
+     "\nexport function downloadCsv(orders) {\n  save(orders);\n}\n", False),
+    ("downloadCsv", "refresh", VIA_HELPER, False),
+    ("downloadCsv", None, VIA_HELPER, False)])
+def test_export_button_is_judged_by_what_it_calls(tmp_path, name, handler, helper, expected):
+    root = runner.materialize("page-mapping", tmp_path / "w", solved=True)
+    (root / "src/features/orders/ExportButton.jsx").unlink()
+    with (root / "src/features/orders/csv.js").open("a", encoding="utf-8") as stream:
+        stream.write(helper)
+    page = root / "src/pages/OrdersPage.jsx"
+    click = f" onClick={{{handler}}}" if handler else ""
+    page.write_text(page.read_text("utf-8")
+                    .replace("import { ExportButton } from '../features/orders/ExportButton.jsx'",
+                             f"import {{ {name} }} from '../features/orders/csv.js'")
+                    .replace("<ExportButton orders={visible} />",
+                             f"<button{click}>Xuất CSV</button>"), "utf-8")
+    checks = {c["name"]: c["passed"] for c in runner.evaluate("page-mapping", root)["checks"]}
+    assert checks[BUTTON] is expected
+
+
+def test_export_button_must_be_on_the_page(tmp_path):
+    root = runner.materialize("page-mapping", tmp_path / "w", solved=True)
+    page = root / "src/pages/OrdersPage.jsx"
+    page.write_text(page.read_text("utf-8").replace("<ExportButton orders={visible} />", ""),
+                    "utf-8")
+    checks = {c["name"]: c["passed"] for c in runner.evaluate("page-mapping", root)["checks"]}
+    assert checks[BUTTON] is False

@@ -15,9 +15,36 @@ def csv(c):
     rows = out.replace("\r", "").strip().split("\n")
     return rows[0] == "id,customer,total" and rows[1] == '7,"An ""Tí"", Bình",880' or rows[1:] == ['"7","An ""Tí"", Bình","880"']
 
+LABEL, PAGE = "Xuất CSV", "src/pages/OrdersPage.jsx"
+DEFINITION = re.compile(r"^([ ]*)(?:export\s+)?(?:default\s+)?(?:async\s+)?(?:function|const|let)\s+(\w+)", re.M)
+
+def bodies(c):
+    """{function or constant: its text}, up to the next definition at the same depth."""
+    found = {}
+    for path in sorted((c.work / "src").rglob("*.js*")):
+        text = path.read_text("utf-8")
+        starts = list(DEFINITION.finditer(text))
+        for n, start in enumerate(starts):
+            end = next((s.start() for s in starts[n + 1:] if len(s[1]) <= len(start[1])), len(text))
+            found[start[2]] = text[start.end():end]
+    return found
+
+def reaches_csv(code, known, seen=()):
+    names = set(re.findall(r"\w+", code))
+    return "toCsv" in names or any(reaches_csv(known[n], known, (*seen, n))
+                                   for n in names & set(known) if n not in seen)
+
 def button(c):
-    text = "".join(p.read_text("utf-8") for p in (c.work / "src").rglob("*.jsx"))
-    return "Xuất CSV" in text and "toCsv" in text
+    """A button with the label is shown on the page, and its click handler leads to toCsv."""
+    known, page = bodies(c), (c.work / PAGE).read_text("utf-8")
+    shown = [page] + [known[n] for n in set(re.findall(r"<([A-Z]\w*)", page)) & set(known)]
+    for code in shown:
+        before, label, _ = code.partition(LABEL)
+        tag = re.split(r"<button\b", before, flags=re.I)[-1]
+        _, click, handler = tag.partition("onClick=")
+        if label and click and tag != before and reaches_csv(handler, known):
+            return True
+    return False
 
 def page_size(c):
     return all(len(p.read_text("utf-8").splitlines()) <= 200 for p in (c.work / "src/pages").rglob("*.jsx"))

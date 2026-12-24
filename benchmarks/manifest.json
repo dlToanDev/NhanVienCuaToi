@@ -55,7 +55,7 @@
  "tasks/order-transaction/solution/orders.py": "a9abe0617b2c14ffcbaf81f35ce94353aaddc9207ea9ef3500dc963c1142d0d4",
  "tasks/order-transaction/workspace/orders.py": "76e1e861636f7a96b804189fe1391e1ec51d8625e7a525aa6b52a9369b744f6d",
  "tasks/order-transaction/workspace/schema.sql": "800f20374a55f1a5b8d198d736e23e411f8b6e0f6dacd3ed14eac07ec8b111fe",
- "tasks/page-mapping/evaluator.py": "4a0d5ec3b4c3438ab25198fe9032c4dce7b65964c790df59c0e09822b16d0b87",
+ "tasks/page-mapping/evaluator.py": "bb6f2af041d86a66dd3f5c3fd920cf0874116c174395ccb91e7e01b12a619159",
  "tasks/page-mapping/solution/1/src/features/orders/summary.js": "3b9b6d62fca9a048bbc2d45b818242ca3bb2319b55813c7c0a0beb45292bcf89",
  "tasks/page-mapping/solution/1/tests/orders.test.js": "88fb7264026fe564cab3ba7cbbaa4d6bb0d4951bcfc0e5ae1ec75510b00eed04",
  "tasks/page-mapping/solution/1.txt": "e6c7eeff809c9097d6563957418bf9d829546474bd36911403381eee0d01775c",
