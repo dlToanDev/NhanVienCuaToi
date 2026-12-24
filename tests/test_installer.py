@@ -40,9 +40,9 @@ def test_install_creates_entry_point_pack_lock_and_ignore_rules(project):
     assert {"feedback/", "evidence/", "backups/"} <= set(ignored)
 
 
-def test_entry_block_is_at_most_650_estimated_tokens():
+def test_entry_block_is_at_most_1100_estimated_tokens():
     for name in ADAPTERS:  # sent again with every call of every task
-        assert estimate_tokens(entry_block(name)) <= 650
+        assert estimate_tokens(entry_block(name)) <= 1100
 
 
 @pytest.mark.parametrize("rule", [

@@ -105,3 +105,8 @@ def test_context_tells_the_agent_how_much_room_a_file_has(project, capsys):
     capsys.readouterr()
     main(["context", "--project", str(project), "--task-file", str(project / "t.json")])
     assert "src/pages/Home.tsx: page, 190/200 lines" in capsys.readouterr().out
+
+
+def test_the_estimate_is_near_the_measured_cost_of_the_entry_block():
+    """2497 bytes of installed instructions cost 1058 tokens in the run of 2026-12-24."""
+    assert abs(estimate_tokens("x" * 2497) - 1058) / 1058 < 0.05

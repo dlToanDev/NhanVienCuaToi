@@ -1,5 +1,6 @@
 """Select the guidance one task needs, within its budget."""
 
+import math
 from pathlib import Path
 from typing import Any
 
@@ -7,12 +8,12 @@ from .packmeta import Doc, load_docs, read_doc
 from .resources import pack_root
 from .router import Task
 
-METHOD = "utf8_bytes/4"
+METHOD = "utf8_bytes/2.3"
 
 
 def estimate_tokens(text: str) -> int:
-    """A rough estimate; no tokenizer here matches the host model."""
-    return (len(text.encode("utf-8")) + 3) // 4
+    """A rough estimate. 2.3 was measured on this pack with Claude Sonnet 5.6; others differ."""
+    return math.ceil(len(text.encode("utf-8")) / 2.3)
 
 
 def build_context(task: Task, root: Path | None = None) -> dict[str, Any]:
