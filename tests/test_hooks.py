@@ -45,6 +45,15 @@ def test_real_git_enforces_message_and_size(project):
     assert big.returncode != 0 and "201" in big.stdout + big.stderr
 
 
+def test_a_feature_and_a_fix_in_one_commit_are_refused_and_stay_staged(project):
+    hooks.install(project)
+    (project / "a.txt").write_text("1", encoding="utf-8")
+    git(project, "add", "-A")
+    bad = attempt(project, "commit", "-m", "[A](a): add export and fix login")
+    assert bad.returncode != 0 and "two commits" in bad.stdout + bad.stderr
+    assert git(project, "status", "--porcelain").strip() == "A  a.txt"
+
+
 def test_push_hook_checks_messages_and_refuses_rewritten_history(project, tmp_path):
     remote = tmp_path / "remote.git"
     git(tmp_path, "init", "-q", "--bare", str(remote))

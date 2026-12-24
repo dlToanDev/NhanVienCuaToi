@@ -17,6 +17,8 @@ FORMAT = "[A](scope): purpose  (A add, U update, F fix a bug, D delete, R revert
 TARGET, LIMIT = 72, 100
 _TITLE = re.compile(r"\[([AUFDR])\]\([A-Za-z0-9][A-Za-z0-9._/-]*\): (\S.*)")
 _TWO = re.compile(r";\s|\band\b|&", re.I)
+_ADD_AND_FIX = re.compile(r"add\b.*(;|\band|&)\s+fix\b|fix\b.*(;|\band|&)\s+add\b", re.I)
+_SUPPORT = re.compile(r"\b(tests?|docs?|documentation|typos?)\b", re.I)  # belongs to its change
 _NO_DOCS = re.compile(r"^Docs: none - \S.{4,}", re.M)
 _REVERTED = re.compile(r"\bThis reverts commit [0-9a-f]{7,40}\b")
 _MANIFEST = re.compile(r"(^|/)(package\.json|pyproject\.toml|go\.mod|Cargo\.toml|pom\.xml|"
@@ -34,6 +36,15 @@ def clean_message(text: str) -> str:
     text = re.split(r"^# -+ >8 -+$", text, maxsplit=1, flags=re.M)[0]
     lines = [line.rstrip() for line in text.splitlines() if not line.startswith("#")]
     return "\n".join(lines).strip("\n")
+
+
+def _reasons(purpose: str) -> list[Item]:
+    if _ADD_AND_FIX.match(purpose) and not _SUPPORT.search(purpose):
+        return [_item("error", "commit-reason", "the title names a feature and a fix; make two "
+                      "commits, each with its own files")]
+    if _TWO.search(purpose):
+        return [_item("warning", "commit-reason", "one commit has one reason; split it?")]
+    return []
 
 
 def check_message(message: str, edited: bool = True) -> list[Item]:
@@ -54,8 +65,7 @@ def check_message(message: str, edited: bool = True) -> list[Item]:
         found.append(_item("error", "commit-format", "leave a blank line after the title"))
     if any(ord(c) > 127 and c.isalpha() for c in match[2]):
         found.append(_item("warning", "commit-language", "write the title in English"))
-    if _TWO.search(match[2]):
-        found.append(_item("warning", "commit-reason", "one commit has one reason; split it?"))
+    found += _reasons(match[2])
     if match[1] == "R" and not _REVERTED.search(body):
         found.append(_item("warning", "commit-revert", "name it: This reverts commit <sha>."))
     return found
@@ -124,6 +134,9 @@ def _check_one(root: Path, sha: str, policy: Policy) -> tuple[str, bool, list[It
         found = check_merge(message, states)
         return title, True, found + _secrets(root, sha, states, policy)
     found = check_message(message, edited=False) + check_documents(states, message)
+    for item in found:
+        if item["rule"] == "commit-reason":  # splitting it now would rewrite history
+            item["severity"] = "warning"
     return title, False, found + _secrets(root, sha, states, policy)
 
 

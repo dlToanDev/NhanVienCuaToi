@@ -65,7 +65,7 @@ Merges keep Git's own title. Code that a merge adds by itself, beyond both sides
 
 - Function metrics and dead code are measured for Python only. Imports, cycles and layers cover Python, TypeScript and JavaScript. Everything else says `NOT_RUN`; add the project's own linter.
 - Import analysis of TypeScript is a lexer, not a compiler. Dynamic imports with computed paths are invisible.
-- "One reason per commit" is only a hint from the title. A person has to judge it.
+- "One reason per commit" is judged from the title only. A title that names both a feature and a fix ("add export and fix login") is refused when committing; anything less clear, and commits already in history, only warn. A mixed commit with a clean title passes: a person has to judge it.
 - Hooks can be skipped with `--no-verify`, and nothing local stops `git merge`, `git reset --hard` or `git branch -D`. The guidance forbids them; branch protection and a required CI check enforce it.
 
 ## Hooks

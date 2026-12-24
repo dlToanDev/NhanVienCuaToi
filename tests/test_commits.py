@@ -79,9 +79,28 @@ def test_invisible_characters_are_rejected(bad):
     assert errors(f"[A](vote): add {bad}export")
 
 
-@pytest.mark.parametrize("purpose", ["add export and fix login", "add export; clean css"])
-def test_two_reasons_are_flagged(purpose):
+@pytest.mark.parametrize("purpose", ["add export; clean css", "add import and export",
+                                     "remove parser and update callers",
+                                     "rename field and fix imports",
+                                     "fix rounding and add regression test",
+                                     "fix rounding and add a test", "add tests and fix typos",
+                                     "add search and fixed header"])
+def test_titles_that_may_have_one_reason_only_warn(purpose):
+    assert errors(f"[A](vote): {purpose}") == []
     assert any("one reason" in w for w in warnings(f"[A](vote): {purpose}"))
+
+
+@pytest.mark.parametrize("purpose", ["add export and fix login", "Fix login & add export",
+                                     "fix login; add export", "add export, and fix login"])
+def test_a_title_that_names_a_feature_and_a_fix_is_refused(purpose):
+    assert any("two commits" in e for e in errors(f"[A](vote): {purpose}"))
+
+
+def test_a_mixed_title_already_in_history_only_warns(project):
+    """It cannot be changed without rewriting history."""
+    commit(project, "[A](x): add export and fix login")
+    found = check_range(project, "HEAD~1..HEAD")["findings"]
+    assert [f["severity"] for f in found if f["rule"] == "commit-reason"] == ["warning"]
 
 
 def test_body_needs_a_blank_line_and_comments_are_ignored():
