@@ -50,6 +50,24 @@ def test_sessions_run_one_after_another_and_their_tokens_are_added(tmp_path):
         assert run["passed"] is False  # the stand-in did no work
 
 
+@pytest.mark.skipif(os.name == "nt", reason="the stand-in is a script with a shebang")
+def test_one_arm_can_run_alone(tmp_path):
+    tools = tmp_path / "tools"
+    tools.mkdir()
+    (tools / "claude").write_text(FAKE.format(python=sys.executable), encoding="utf-8")
+    (tools / "claude").chmod(0o755)
+    env = {k: v for k, v in os.environ.items() if not k.startswith("ANTHROPIC")}
+    env["PATH"] = f"{tools}{os.pathsep}{env['PATH']}"
+    done = subprocess.run(
+        [sys.executable, str(ROOT / "scripts/run_benchmark.py"), "--model", "none", "--runs", "2",
+         "--out", str(tmp_path / "out"), "--nvc-bin", str(Path(sys.executable).parent),
+         "--scenario", "dirty-branch", "--arm", "full"],
+        env=env, capture_output=True, text=True, encoding="utf-8", timeout=100)
+    assert done.returncode == 0, done.stderr
+    result = json.loads((tmp_path / "out/results.json").read_text("utf-8"))
+    assert [r["arm"] for r in result["runs"]] == ["full", "full"]
+
+
 def test_scenarios_of_another_suite_are_refused(tmp_path):
     done = subprocess.run(
         [sys.executable, str(ROOT / "scripts/run_benchmark.py"), "--model", "none", "--out",

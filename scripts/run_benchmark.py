@@ -173,6 +173,8 @@ def main() -> None:
     parser.add_argument("--parallel", type=int, default=3)
     parser.add_argument("--suite", choices=runner.SUITES, default="standard")
     parser.add_argument("--scenario", action="append")
+    parser.add_argument("--arm", choices=ARMS, action="append",
+                        help="run one arm alone; weaker evidence than both arms side by side")
     args = parser.parse_args()
     known = [s["id"] for s in runner.scenarios() if s.get("git") and s["suite"] == args.suite]
     if unknown := set(args.scenario or ()) - set(known):
@@ -185,7 +187,7 @@ def main() -> None:
     host = check_billing()
     names = args.scenario or known
     jobs = [(s, a, n) for n in range(1, args.runs + 1) for s in names
-            for a in (ARMS if n % 2 else ARMS[::-1])]
+            for a in (ARMS if n % 2 else ARMS[::-1]) if a in (args.arm or ARMS)]
     for scenario, arm, number in jobs:
         prepare(scenario, arm, args.out / f"{scenario}-{arm}-{number}", args.nvc_bin)
     results: list[dict[str, Any]] = []
