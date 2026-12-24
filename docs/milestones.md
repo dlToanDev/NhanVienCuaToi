@@ -10,7 +10,7 @@ State on 2026-12-24. `DONE` means the listed checks ran and passed on Linux, Pyt
 | M3 map, resolver, inspector | DONE | `test_scanner.py`, `test_resolver.py`, `tools/web-inspector/test` in real Chromium |
 | M4 gates, evidence, memory | DONE | `test_gates.py`, `test_feedback.py`, `test_memory.py` |
 | Vertical slice | DONE, **fix applied by the test, not by an agent** | `test_e2e.py`: install, scan, capture, Vietnamese feedback, resolve, failing gate, fix, passing gate, identical screenshots |
-| M5 benchmark | harness DONE, comparison **NOT RUN** | 15 scenarios pass `nvc benchmark selfcheck`. Agent runs cost money and need the owner's approval |
+| M5 benchmark | harness DONE, first comparison RUN | [18 agent runs](benchmark-results.md): more tokens, better commit format only. 18 scenarios pass `nvc benchmark selfcheck`. More agent runs need the owner's approval |
 | M6 release | **PARTIAL** | English and Vietnamese docs, clean wheel install checked on Linux. Open: other adapters, Windows and macOS, release |
 
 ## Independent review
@@ -27,6 +27,6 @@ A separate reviewer ran experiments against the code and reported 12 problems, a
 ## Next
 
 1. Owner: review and commit, create the GitHub repository, let CI run on three systems.
-2. Owner: approve a budget and model for the first benchmark, at least 3 runs for each of 2 arms.
+2. Reduce the tokens nvc adds to a task, then repeat the benchmark.
 3. Claude Code adapter, with its own integration check.
 4. Inspector sessions behind a login.

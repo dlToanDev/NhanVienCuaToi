@@ -4,7 +4,7 @@
 
 A local command-line tool, `nvc`, that gives an AI coding agent short task-specific guidance, a map from UI to code, and quality gates whose result comes from exit codes rather than from the agent's word.
 
-It never calls a model, needs no server and no API key. **Status: development version, not released.** Whether it makes agents better is **not yet measured**; see [Benchmark](benchmarks/README.md).
+It never calls a model, needs no server and no API key. **Status: development version, not released.** In the [first comparison](docs/benchmark-results.md) it cost **74% more input tokens** and improved only commit format.
 
 ## Install
 
