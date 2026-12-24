@@ -401,3 +401,32 @@ def test_many_unstaged_files_stay_fast(project):
     started = time.monotonic()
     run(project, staged=True)
     assert time.monotonic() - started < 2.5
+
+
+@pytest.mark.parametrize("unfinished", ["src/a.ts", "src/draft.ts"])
+def test_unfinished_work_of_the_owner_does_not_block_a_commit(project, unfinished):
+    """Seen in a real agent run: the only way out was to edit the map by hand."""
+    main(["init", "--project", str(project)])
+    for name in "ab":
+        put(project, f"src/{name}.ts", lines(3))
+    main(["map", "scan", "--project", str(project)])
+    commit(project, "[A](x): add map")
+    put(project, unfinished, lines(5))
+    put(project, "src/b.ts", lines(4))
+    git(project, "add", "src/b.ts")
+    assert errors(run(project, staged=True)) == set()
+    main(["map", "scan", "--project", str(project)])
+    git(project, "add", f"{HOME}/maps/graph.json")
+    assert errors(run(project, staged=True)) == set()
+
+
+def test_added_and_deleted_code_still_needs_a_new_map(project):
+    main(["init", "--project", str(project)])
+    put(project, "src/a.ts", lines(3))
+    main(["map", "scan", "--project", str(project)])
+    commit(project, "[A](x): add map")
+    put(project, "src/b.ts", lines(3))
+    assert "map-stale" in errors(run(project))
+    (project / "src/b.ts").unlink()
+    (project / "src/a.ts").unlink()
+    assert "map-stale" in errors(run(project))

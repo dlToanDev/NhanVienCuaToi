@@ -29,18 +29,25 @@ def _json(tree: Tree, path: str) -> Any:
 def _map(tree: Tree) -> list[Finding]:
     graph = _json(tree, GRAPH)
     if graph is None:
-        gone = tree.read_ref(GRAPH) is not None
-        return [Finding("map-stale", GRAPH, 1, 0, "the map was deleted")] if gone else []
+        deleted = tree.read_ref(GRAPH) is not None
+        return [Finding("map-stale", GRAPH, 1, 0, "the map was deleted")] if deleted else []
     inputs = graph.get("inputs", {})
     options = (_json(tree, CONFIG) or {}).get("scan", {})
     present = set(tree.files)
     wanted = set(source_files(tree.root, options.get("include", ()), options.get("exclude", ())))
-    stale = {p for p, digest in inputs.items() if (raw := tree.read(p)) is None
-             or text_digest(raw) != digest} | ((wanted & present) - set(inputs))
-    if not stale:
-        return []
-    return [Finding("map-stale", GRAPH, len(stale), 0, ", ".join(sorted(stale)[:8]),
-                    touches=tuple(sorted(stale)))]
+    # Files that are only in the working tree are unfinished work, not part of a staged check.
+    gone = {p for p in inputs if tree.read(p) is None and not (tree.root / p).is_file()}
+    structure = sorted(gone | ((wanted & present) - set(inputs)))
+    edited = sorted(p for p, digest in inputs.items() if p in tree.changed
+                    and (raw := tree.read(p)) is not None and text_digest(raw) != digest)
+    found = []
+    if structure:
+        found.append(Finding("map-stale", GRAPH, len(structure), 0, "added or deleted: "
+                             + ", ".join(structure[:8]), touches=tuple(structure)))
+    if edited:  # locations are checked against the file when they are used
+        found.append(Finding("map-outdated", GRAPH, len(edited), 0, "edited since the scan: "
+                             + ", ".join(edited[:8]), "warning", touches=tuple(edited)))
+    return found
 
 
 def _covers(reference: str, path: str) -> bool:

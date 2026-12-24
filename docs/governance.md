@@ -17,7 +17,7 @@ Rules for commits, branches, file size, clean code and documents, checked by pro
 
 Physical lines: page 200, middleware 200, hook 250, utility 250, component 300, controller 300, repository 400, service 500, AI handler 500, game system 600, test 800, anything else 1500. A warning appears above 80%. The kind comes from the file name, then the closest folder; override it with `kinds`.
 
-Errors: file size, function over 60 lines, unused import, unreachable code, new circular dependency, layer violation, blanket suppression, several statements packed on a line, secrets, stale map or memory. Warnings: more than 4 parameters, 3 levels of nesting, cyclomatic complexity over 10, cognitive over 15, duplication over 3%, unused private functions, modules nobody imports. List a metric in `errors` to make it fail.
+Errors: file size, function over 60 lines, unused import, unreachable code, new circular dependency, layer violation, blanket suppression, several statements packed on a line, secrets, a map without the added or deleted files, stale memory. Warnings: a map older than an edited file (locations are checked again when used), more than 4 parameters, 3 levels of nesting, cyclomatic complexity over 10, cognitive over 15, duplication over 3%, unused private functions, modules nobody imports. List a metric in `errors` to make it fail.
 
 ## Policy: `.nhanviencuatoi/governance.json`
 

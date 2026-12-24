@@ -511,15 +511,15 @@ def test_secrets_are_found_without_printing_them(project):
 # -- maps, features, memory ---------------------------------------------------------------------
 
 
-def test_stale_project_map_fails_until_rescanned(project):
+def test_edited_files_only_make_the_map_outdated(project):
     main(["init", "--project", str(project)])
     put(project, "src/a.ts", "export const a = 1;\n")
     main(["map", "scan", "--project", str(project)])
     commit(project, "[A](x): add map")
     put(project, "src/a.ts", "export const a = 2;\n")
-    assert found(run(project), "map-stale", "new")
+    assert found(run(project), "map-outdated", "new")
     main(["map", "scan", "--project", str(project)])
-    assert not found(run(project), "map-stale")
+    assert not found(run(project), "map-outdated")
 
 
 def test_feature_map_references_must_exist_and_pages_should_be_mapped(project):

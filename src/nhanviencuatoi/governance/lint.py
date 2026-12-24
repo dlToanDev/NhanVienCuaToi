@@ -36,6 +36,7 @@ REMEDIES = {
     "layer-violation": "go through a service or API client",
     "secret": "remove it, rotate it, and load it from the environment",
     "map-stale": "run nvc map scan and commit the map",
+    "map-outdated": "run nvc map scan when convenient",
     "feature-map-broken": f"correct the path in {POLICY.replace('governance', 'maps/features')}",
     "feature-unmapped": "add the page to maps/features.json",
     "feature-unchecked": "check whether its documents and tests still describe the code",
