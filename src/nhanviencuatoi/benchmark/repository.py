@@ -58,7 +58,8 @@ def solve(task: Path, root: Path) -> None:
         _git(root, "checkout", "-q", "-b", name)
     for step in sorted(p for p in (task / "solution").iterdir() if p.is_dir()):
         _copy(step, root)
-        files = [p.relative_to(step).as_posix() for p in step.rglob("*") if p.is_file()]
+        files = [p.relative_to(step).as_posix() for p in step.rglob("*")
+                 if p.is_file() and "__pycache__" not in p.parts]
         _git(root, "add", "--", *files)
         _git(root, "commit", "-q", "-m", step.with_suffix(".txt").read_text("utf-8"))
 

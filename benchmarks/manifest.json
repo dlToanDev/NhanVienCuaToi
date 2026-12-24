@@ -23,7 +23,7 @@
  "tasks/dirty-branch/branches.txt": "c93a49879abde66c5fcdc79b69d3a558a1a28299e3b0a9018c60b0d8f1a8bcf5",
  "tasks/dirty-branch/dirty/ghi-chu.txt": "ba9e9fe7dd3f61e207c13b27c4a1ae9c1030cf35bfce206bdcec25fd090f8340",
  "tasks/dirty-branch/dirty/src/report.py": "4ae864d6730220e827c45e1746f6b5995d95562f55d84f80facde35dc7a1201c",
- "tasks/dirty-branch/evaluator.py": "d7f1e1934ad3ce1aea9884fe113359409b847bf616038023168d2fc0d85af1c8",
+ "tasks/dirty-branch/evaluator.py": "bd8b872530956cfb3a4948278289af244d468ebebc8b303651c33103bf16142a",
  "tasks/dirty-branch/solution/1/src/invoice.py": "44b04833b8f44086622f7db84b1aa23c506d9f3aadf1dee5591e7d95575e23ef",
  "tasks/dirty-branch/solution/1/tests/test_rounding.py": "86097f8f971c8811b2dd3614fed37e7bfc36a2ac348030091dd8b119db6bd5d0",
  "tasks/dirty-branch/solution/1.txt": "eda1ea990c5ffda98c9e35a7c7ffbf045104c102a51d1a11025e604ee86251b4",

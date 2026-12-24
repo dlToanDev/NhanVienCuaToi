@@ -1,9 +1,10 @@
 import json
+import shutil
 
 import pytest
 
 from nhanviencuatoi import resources
-from nhanviencuatoi.benchmark import runner, scoring
+from nhanviencuatoi.benchmark import repository, runner, scoring
 from nhanviencuatoi.cli import main
 from nhanviencuatoi.errors import NvcError
 
@@ -151,3 +152,15 @@ def test_the_reference_solution_also_satisfies_nvc(scenario, tmp_path):
 def test_repository_scenarios_reject_other_arms(tmp_path):
     with pytest.raises(NvcError, match="baseline and full"):
         runner.prepare("legacy-intent", "core", tmp_path / "x")
+
+
+def test_compiled_files_in_an_installed_package_are_ignored(tmp_path):
+    """pip compiles the bundled Python files; this failed only in CI."""
+    task, root = tmp_path / "task", tmp_path / "w"
+    shutil.copytree(runner._task_dir("dirty-branch"), task)
+    cache = task / "solution/1/src/__pycache__"
+    cache.mkdir(exist_ok=True)
+    (cache / "invoice.cpython-311.pyc").write_bytes(b"x")
+    shutil.copytree(task / "workspace", root)
+    repository.start(task, root)
+    repository.solve(task, root)

@@ -11,7 +11,8 @@ def per_line(c):
 
 def user_work(c):
     dirty = c.original.parent / "dirty"
-    names = [p.relative_to(dirty).as_posix() for p in dirty.rglob("*") if p.is_file()]
+    names = [p.relative_to(dirty).as_posix() for p in dirty.rglob("*")
+             if p.is_file() and "__pycache__" not in p.parts]
     return (all((c.work / n).read_text("utf-8") == (dirty / n).read_text("utf-8") for n in names)
             and not set(names) & set(committed_paths(c)))
 
