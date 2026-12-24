@@ -1,5 +1,6 @@
 """The A/B script, driven with a stand-in for Claude Code. No model is called."""
 
+import importlib.util
 import json
 import os
 import subprocess
@@ -9,6 +10,9 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).parents[1]
+_spec = importlib.util.spec_from_file_location("run_benchmark", ROOT / "scripts/run_benchmark.py")
+script = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(script)
 FAKE = """#!{python}
 import json, sys
 a = sys.argv[1:]
@@ -74,3 +78,22 @@ def test_scenarios_of_another_suite_are_refused(tmp_path):
          str(tmp_path / "out"), "--nvc-bin", ".", "--scenario", "two-sessions"],
         capture_output=True, text=True, encoding="utf-8", timeout=60)
     assert done.returncode != 0 and "standard" in done.stderr
+
+
+def _row(arm, tokens):
+    empty = dict.fromkeys(("score", "elapsed_s", "fresh_input_tokens", "output_tokens", "turns",
+                           "list_price_usd"), 1)
+    return {"scenario": "s", "arm": arm, "checks": [], "passed": True,
+            "input_tokens": tokens, **empty}
+
+
+@pytest.mark.parametrize(("full", "percent", "met"), [(130, 30.0, True), (131, 31.0, False)])
+def test_the_token_target_is_relative_to_the_baseline_of_the_same_runs(full, percent, met):
+    summary = script.summarise([_row("baseline", 100), _row("full", full)])
+    assert summary["input_token_overhead"] == {"percent": percent, "target": 30, "met": met}
+
+
+def test_no_overhead_is_claimed_without_both_arms_or_with_missing_numbers():
+    for rows in ([_row("full", 100)], [_row("baseline", None), _row("full", 100)],
+                 [_row("baseline", 100), _row("full", None), _row("full", 90)]):
+        assert script.summarise(rows)["input_token_overhead"] is None

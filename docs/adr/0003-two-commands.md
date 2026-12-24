@@ -33,6 +33,9 @@ Not measured: tokens per category. The transcripts hold characters, and one shel
 
 - **The commit hook updates the map**, so one `nvc verify` serves a task with several commits. The hook changes the index only when a stale map is the single problem. In nine runs agents called `nvc verify` less than half as often; a saving in tokens is [not proven](../benchmark-results.md).
 
+- **The token target is relative: at most 30% more input tokens than the baseline of the same runs.** It replaces 220,000, which was about what the baseline alone needs. `scripts/run_benchmark.py` prints whether it was met. Last measured: +65% on the standard suite and +37% on the advanced one, so it is not met.
+- **A title that names a feature and a fix is refused at commit time.** Of 27 runs with nvc, the one truly mixed commit had a clean title, so this would not have caught it; guessing from the content would refuse valid commits.
+
 ## Ideas from Noodle, proposed only
 
 [Noodle](https://github.com/poteto/noodle) (MIT, v0.1.5) schedules agents. Its documentation has no measurement of tokens or quality, so benefits here are expectations. Its author does not endorse this project.

@@ -28,6 +28,7 @@ TOOLS = ["Read", "Edit", "Write", "Glob", "Grep", "Bash(git:*)", "Bash(nvc:*)", 
          "Bash(grep:*)", "Bash(wc:*)", "Bash(head:*)", "Bash(tail:*)", "Bash(find:*)",
          "Bash(mkdir:*)", "Bash(cd:*)", "Bash(echo:*)"]
 DENIED = ["WebFetch", "WebSearch", "Agent", "Bash(git push:*)", "Bash(claude:*)"]
+TARGET = 30  # percent of input tokens above the baseline of the same runs
 PAID = ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_BASE_URL",
         "CLAUDE_CODE_USE_BEDROCK", "CLAUDE_CODE_USE_VERTEX")
 LEAKS = ("evaluator.py", "benchmarks/tasks", "_benchmarks")
@@ -144,6 +145,15 @@ def spread(values: list[Any]) -> dict[str, Any]:
             "values": values}
 
 
+def overhead(groups: dict[tuple[str, str], list[dict[str, Any]]]) -> dict[str, Any] | None:
+    """None unless both arms ran and every run reported its tokens."""
+    tokens = [[r["input_tokens"] for r in groups.get(("all", a), [])] for a in ARMS]
+    if not all(tokens) or any(None in t for t in tokens):
+        return None
+    percent = round((mean(tokens[1]) / mean(tokens[0]) - 1) * 100, 1)
+    return {"percent": percent, "target": TARGET, "met": percent <= TARGET}
+
+
 def summarise(results: list[dict[str, Any]]) -> dict[str, Any]:
     table: dict[str, dict[str, list[bool]]] = defaultdict(lambda: defaultdict(list))
     for result in results:
@@ -156,6 +166,7 @@ def summarise(results: list[dict[str, Any]]) -> dict[str, Any]:
         groups[result["scenario"], result["arm"]].append(result)
         groups["all", result["arm"]].append(result)
     return {
+        "input_token_overhead": overhead(groups),
         "dimensions": {d: {a: [sum(v), len(v)] for a, v in sorted(arms.items())}
                        for d, arms in sorted(table.items())},
         "arms": {f"{s} {a}": {"runs": len(rows), "passed": sum(r["passed"] for r in rows),
