@@ -1,3 +1,6 @@
+---
+brief: extract by responsibility into a new module when a file is near its limit; an old oversized file may not grow; no compressed lines
+---
 # Governance: size
 
 - Check the space left before adding. At 80% plan the split; at the limit extract first.

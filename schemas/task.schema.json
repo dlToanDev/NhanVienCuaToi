@@ -172,6 +172,12 @@
       ],
       "pattern": "^[0-9a-f]{40,64}$"
     },
+    "unfinished": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
     "governance": {
       "type": "array",
       "items": {

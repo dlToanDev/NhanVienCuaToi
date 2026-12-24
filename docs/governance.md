@@ -11,6 +11,7 @@ Rules for commits, branches, file size, clean code and documents, checked by pro
 | `nvc baseline create`, `update` | accepted debt; `update` only lowers it |
 | `nvc hooks install`, `uninstall` | commit-msg, pre-commit, pre-push, pre-rebase |
 | `nvc ci print --install "<command>"` | a GitHub Actions job |
+| `nvc prepare "<request>"` | nothing; shows the rules, room left and old debt before work starts |
 | `nvc verify` | all of the above for the task, next to your own gates |
 
 ## Limits

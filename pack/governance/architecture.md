@@ -1,3 +1,6 @@
+---
+brief: UI composes, services decide, repositories persist; no cycles, no SQL in UI; refactor and behaviour change are separate commits
+---
 # Governance: architecture
 
 - UI composes; hooks fetch and hold state; services decide; repositories persist; controllers translate transport.

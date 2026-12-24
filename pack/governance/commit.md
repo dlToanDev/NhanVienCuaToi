@@ -1,3 +1,6 @@
+---
+brief: stage only files of one reason; two reasons are two commits; keep the branch strategy; push only when asked; never skip hooks
+---
 # Governance: commit, branch, push
 
 1. `git status` and the full diff. Stage only files of this one reason; leave other work alone.

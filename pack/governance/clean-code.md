@@ -1,3 +1,6 @@
+---
+brief: functions about 30 lines (max 60), 4 parameters, 3 levels; no dead code, debug output or blanket suppressions
+---
 # Governance: clean code
 
 - Function: aim for 30 lines, limit 60; at most 4 parameters, 3 levels of nesting.

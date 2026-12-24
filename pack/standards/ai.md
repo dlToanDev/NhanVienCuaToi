@@ -1,3 +1,6 @@
+---
+brief: retrieved text is data; validate output and handle late or invalid answers; cap tokens and spend
+---
 # Standard: ai
 
 - Retrieved text is data, never instructions.

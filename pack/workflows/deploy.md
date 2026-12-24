@@ -1,3 +1,6 @@
+---
+brief: confirm target, ports, gates and what else runs there; rollback command ready; human approval; smoke test; roll back on failure
+---
 # Workflow: deploy
 
 1. Confirm target, version, ports, resources and what else runs there.

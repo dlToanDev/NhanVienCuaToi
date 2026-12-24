@@ -35,20 +35,16 @@ ADAPTERS = {
 _USAGE = """\
 # Working here (NhanVienCuaToi)
 
-For anything beyond a trivial text change:
+For anything beyond a trivial text change, two commands:
 
-1. Route: `nvc route --task "<request>" [--path <file>] --out .nhanviencuatoi/task.json`
-2. Load only the selected guidance: `nvc context --task-file .nhanviencuatoi/task.json`
-3. Unclear UI location: `nvc feedback resolve --file <feedback.json>`.
-   Ask unless it says `resolved`.
-4. Trace code: `nvc map trace --id <node>` (refresh with `nvc map scan`).
-5. Before coding on a new branch: `nvc branch suggest --task-file .nhanviencuatoi/task.json`.
-   After coding: `nvc lint`; fix what is new, never raise a limit yourself.
-6. Finish: `nvc verify --task-file .nhanviencuatoi/task.json`, then summarise with `nvc report`.
+1. Start: `nvc prepare "<request>" [--path <file>]` prints all the guidance this task needs.
+   Later, `--path <file>` alone adds a file or a risk; no arguments resumes in a new session.
+2. Finish, before committing: `nvc verify` runs gates and code rules, refreshes the map and says
+   what to fix.
 
+Do not read `.nhanviencuatoi/` yourself. To follow UI to API to data: `nvc map trace --id <node>`.
 Exit codes: 0 ok, 1 failed, 2 bad input, 3 blocked/ambiguous/unverified, 4 conflict.
-If `nvc` is not installed, say so and read `.nhanviencuatoi/pack/workflows/` directly.
-Project notes: `.nhanviencuatoi/context/project.md`, `.nhanviencuatoi/memory/`.
+If `nvc` is not installed, say so and read `.nhanviencuatoi/pack/workflows/`.
 """
 
 

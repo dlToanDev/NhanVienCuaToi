@@ -1,3 +1,6 @@
+---
+brief: reproduce, write a failing regression test, find the cause, fix minimally, run the surrounding suite
+---
 # Workflow: bugfix
 
 1. State expected and actual.

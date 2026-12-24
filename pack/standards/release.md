@@ -1,3 +1,6 @@
+---
+brief: promote the same artifact; name target, ports and owner first; health check and rollback before deploy
+---
 # Standard: release
 
 - Build once, promote the same artifact.

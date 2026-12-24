@@ -1,3 +1,6 @@
+---
+brief: constraints carry the invariants; parameterised queries only; expand, migrate, contract; backfill in batches
+---
 # Standard: database
 
 - NOT NULL, UNIQUE, CHECK and foreign keys carry the invariants.

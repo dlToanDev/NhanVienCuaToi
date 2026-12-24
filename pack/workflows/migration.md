@@ -1,3 +1,6 @@
+---
+brief: forward and restore steps, both run on a copy with counts compared; old and new code work during rollout; approval before a live run
+---
 # Workflow: migration
 
 1. Write forward and restore steps.

@@ -1,3 +1,6 @@
+---
+brief: acceptance criteria first, nearest existing pattern, small verified slices, exercise empty, error and denied states
+---
 # Workflow: feature
 
 1. Write acceptance criteria, each with a way to check it.

@@ -1,3 +1,6 @@
+---
+brief: validate at the boundary; authorise per resource on the server; stable error codes, no stack traces to clients
+---
 # Standard: backend
 
 - Validate at the boundary; reject unknown fields on writes.

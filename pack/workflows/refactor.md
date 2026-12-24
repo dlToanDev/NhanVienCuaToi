@@ -1,3 +1,6 @@
+---
+brief: run the suite first, pin uncovered behaviour with tests, small green steps, no behaviour change
+---
 # Workflow: refactor
 
 1. Run the suite and record the baseline.

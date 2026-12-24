@@ -43,11 +43,11 @@ Nếu danh sách này bị sửa, nó ngừng chạy cho tới khi có người 
 ## Quy trình hằng ngày
 
 ```bash
-nvc route --task "Sửa API /products trả lỗi 500" --accept "Lọc trả 200::unit" --out .nhanviencuatoi/task.json
-nvc context --task-file .nhanviencuatoi/task.json    # chỉ phần việc này cần
-nvc verify  --task-file .nhanviencuatoi/task.json    # chạy kiểm tra, lưu bằng chứng
-nvc report                                           # tóm tắt tiếng Việt
+nvc prepare "Sửa API /products trả lỗi 500" --accept "Lọc trả 200::unit"   # quy tắc, branch, việc đang dở
+nvc verify                                       # gate, quy tắc code, bản đồ; chỉ báo chỗ cần sửa
 ```
+
+`nvc prepare --path <file>` thêm một file và chỉ in quy tắc mới. `nvc prepare` không tham số để làm tiếp ở phiên khác. `nvc context --show governance/size` in đầy đủ một hướng dẫn, `nvc report` in toàn bộ bằng chứng. Các bước riêng lẻ (`route`, `context`, `lint`, `branch suggest`, `map scan`) vẫn dùng được.
 
 | Chế độ | Khi nào | Giới hạn hướng dẫn (token ước lượng) |
 |---|---|---|
@@ -56,7 +56,7 @@ nvc report                                           # tóm tắt tiếng Việt
 | ADVANCED | nhiều module | 8.000 |
 | STRICT | đăng nhập, tiền, dữ liệu, migration, production, secret | 12.000 |
 
-Chế độ chỉ tăng, không giảm. `nvc verify` sẽ chặn nếu file đã sửa rủi ro hơn chế độ đang chọn.
+Chế độ chỉ tăng, không giảm. Nếu file đã sửa rủi ro hơn chế độ đang chọn, `nvc verify` không cho đạt: nó mở rộng nhiệm vụ và in các quy tắc phải làm trước.
 
 ## Kỷ luật mã nguồn
 

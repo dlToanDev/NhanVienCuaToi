@@ -1,3 +1,6 @@
+---
+brief: deny by default; secrets only from the environment or a vault; every permission rule has a test that is refused
+---
 # Standard: security
 
 - Deny by default.

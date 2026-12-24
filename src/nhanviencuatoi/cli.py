@@ -7,13 +7,13 @@ from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import Any
 
-from . import __version__, gitinfo, installer, memory, router, schema
+from . import __version__, gitinfo, installer, memory, router, schema, session
 from .adapters import ADAPTERS
 from .benchmark import commands as benchmark_commands
 from .context import build_context, render_context
 from .errors import BLOCKED, FAILED, OK, NvcError
 from .feedback.report import prepare
-from .gates import approval, evidence, report
+from .gates import approval, brief, evidence, report
 from .governance import baseline, hooks, lint
 from .governance import commands as governance_commands
 from .mapping import graph as maps
@@ -112,6 +112,17 @@ def cmd_doctor(args: Args) -> int:
     return FAILED if any(c["status"] == "failed" for c in checks) else OK
 
 
+def _criteria(texts: Sequence[str]) -> list[dict[str, str]]:
+    return [{"text": t, **({"gate": g} if g else {})}
+            for t, _, g in (a.partition("::") for a in texts)]
+
+
+def cmd_prepare(args: Args) -> int:
+    root = project_root(args.project)
+    print(session.prepare(root, args.request, args.path, _criteria(args.accept)), end="")
+    return OK
+
+
 def cmd_route(args: Args) -> int:
     root = project_root(args.project)
     if args.escalate:
@@ -121,9 +132,7 @@ def cmd_route(args: Args) -> int:
     else:
         if not args.task:
             raise NvcError("--task or --escalate is required")
-        criteria = [{"text": t, **({"gate": g} if g else {})}
-                    for t, _, g in (a.partition("::") for a in args.accept)]
-        task = router.route(args.task, args.path, criteria)
+        task = router.route(args.task, args.path, _criteria(args.accept))
         task["base_revision"] = gitinfo.revision(root)
     schema.validate("task", task)
     if args.out:
@@ -141,6 +150,11 @@ def cmd_route(args: Args) -> int:
 
 
 def cmd_context(args: Args) -> int:
+    if args.show:
+        print(session.show(project_root(args.project), args.show), end="")
+        return OK
+    if not args.task_file:
+        raise NvcError("--task-file or --show is required")
     task = schema.load("task", Path(args.task_file))
     installed = project_root(args.project) / HOME / "pack"
     context = build_context(task, installed if installed.is_dir() else None)
@@ -262,13 +276,27 @@ def cmd_approve(args: Args) -> int:
 
 def cmd_verify(args: Args) -> int:
     root = project_root(args.project)
-    task = schema.load("task", Path(args.task_file))
+    task = session.load_task(root, args.task_file)
+    refreshed = brief.refresh_map(root, _config(root).get("scan", {}))
     result = evidence.verify(root, task, args.assume, args.before_after)
     if args.json:
         _dump(result)
-    else:
+    elif args.full:
         print(report.render_report(root), end="")
+    else:
+        print(brief.render_brief(root, result, task, refreshed), end="")
+        if not args.task_file:
+            _take_on_new_risks(root, task, result["files_changed"] or [])
     return STATUS_CODE.get(result["gate_status"], BLOCKED)
+
+
+def _take_on_new_risks(root: Path, task: router.Task, files: list[str]) -> None:
+    """This run stays blocked. The task grows, and its new rules are shown before the next run."""
+    wider = session.widen(task, files)
+    if (wider["mode"], wider["risk_flags"], wider["approval_required"]) != (
+            task["mode"], task["risk_flags"], task["approval_required"]):
+        session.save_task(root, wider)
+        print(session.added(root, task, wider) + "Follow these, then run nvc verify again.")
 
 
 def cmd_report(args: Args) -> int:
@@ -304,6 +332,12 @@ def _register_install(top: Any, command: Command) -> None:
 
 
 def _register_task(top: Any, command: Command) -> None:
+    sub = command(top, "prepare", cmd_prepare, "start, widen or resume a task: all it needs, once")
+    sub.add_argument("request", nargs="?", help="the request; leave out to resume or widen")
+    sub.add_argument("--path", action="append", default=[], help="file involved (repeatable)")
+    sub.add_argument("--accept", action="append", default=[], metavar="TEXT[::GATE]",
+                     help="acceptance criterion, optionally tied to a gate id")
+
     sub = command(top, "route", cmd_route, "choose mode, skills and evidence for a task")
     sub.add_argument("--task", help="the request, in Vietnamese or English")
     sub.add_argument("--escalate", metavar="FILE", help="re-route an existing task file")
@@ -313,7 +347,9 @@ def _register_task(top: Any, command: Command) -> None:
     sub.add_argument("--out", help="write the task here, relative to the project")
 
     sub = command(top, "context", cmd_context, "print only the guidance this task needs")
-    sub.add_argument("--task-file", required=True)
+    sub.add_argument("--task-file")
+    sub.add_argument("--show", action="append", metavar="KIND/NAME",
+                     help="print one guide in full, for example governance/size")
     sub.add_argument("--json", action="store_true")
 
     sub = command(top, "approve", cmd_approve, "human approval, at a terminal only")
@@ -325,7 +361,8 @@ def _register_task(top: Any, command: Command) -> None:
     sub.add_argument("--base", metavar="REV", help="with --governance: compare with this commit")
 
     sub = command(top, "verify", cmd_verify, "run approved gates and write evidence")
-    sub.add_argument("--task-file", required=True)
+    sub.add_argument("--task-file", help="default: the task of nvc prepare")
+    sub.add_argument("--full", action="store_true", help="the whole report, in Vietnamese")
     sub.add_argument("--assume", action="append", default=[], help="assumption to record")
     sub.add_argument("--before-after", action="append", default=[], metavar="FILE")
     sub.add_argument("--json", action="store_true")

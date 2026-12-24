@@ -140,7 +140,7 @@ def test_approval_screen_shows_everything_that_is_approved(run, project, monkeyp
 
 def test_claude_reads_agents_md_unless_claude_md_exists(run, project):
     assert run("init", "--agent", "claude")[0] == 0
-    assert "nvc lint" in (project / "AGENTS.md").read_text("utf-8")
+    assert "nvc verify" in (project / "AGENTS.md").read_text("utf-8")
     assert not (project / "CLAUDE.md").exists()  # it would hide AGENTS.md
     assert "ok" in run("doctor")[1]
     (project / "CLAUDE.md").write_text("new\n", encoding="utf-8")
@@ -214,5 +214,5 @@ def test_claude_really_loads_the_managed_block(run, project, existing):
 def test_claude_md_that_hides_agents_md_from_elsewhere_is_respected(run, project, tmp_path, place):
     (tmp_path / place).write_text("Shared\n", encoding="utf-8")
     run("init", "--agent", "claude")
-    assert "nvc lint" in (project / "CLAUDE.md").read_text("utf-8")
+    assert "nvc verify" in (project / "CLAUDE.md").read_text("utf-8")
     assert not (project / "AGENTS.md").exists() and run("doctor")[0] == 0

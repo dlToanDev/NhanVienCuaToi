@@ -43,11 +43,11 @@ If the gate list changes later, it stops running until a person approves it agai
 ## Daily flow
 
 ```bash
-nvc route --task "Sửa API /products trả lỗi 500" --accept "Lọc trả 200::unit" --out .nhanviencuatoi/task.json
-nvc context --task-file .nhanviencuatoi/task.json    # only what this task needs
-nvc verify  --task-file .nhanviencuatoi/task.json    # runs gates, writes evidence
-nvc report                                           # Vietnamese summary
+nvc prepare "Sửa API /products trả lỗi 500" --accept "Lọc trả 200::unit"   # rules, branch, unfinished work
+nvc verify                                       # gates, code rules, map; says only what to fix
 ```
+
+`nvc prepare --path <file>` adds a file and prints only the rules that are new. `nvc prepare` alone resumes the task in a new session. `nvc context --show governance/size` prints one guide in full, `nvc report` the whole evidence in Vietnamese. The separate steps (`route`, `context`, `lint`, `branch suggest`, `map scan`) still work.
 
 | Mode | When | Guidance limit (estimated tokens) |
 |---|---|---|
@@ -56,7 +56,7 @@ nvc report                                           # Vietnamese summary
 | ADVANCED | several modules or boundaries | 8,000 |
 | STRICT | auth, payment, data, migration, production, secrets | 12,000 |
 
-Modes only go up. `nvc verify` blocks if the changed files are riskier than the mode.
+Modes only go up. If the changed files are riskier than the mode, `nvc verify` does not pass: it widens the task and prints the rules to follow first.
 
 ## Code governance
 
