@@ -1,0 +1,52 @@
+[build-system]
+requires = ["hatchling>=1.27,<2"]
+build-backend = "hatchling.build"
+
+[project]
+name = "nhanviencuatoi"
+version = "0.1.0.dev0"
+description = "Local-first engineering discipline for AI coding agents: routing, project maps, real quality gates."
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+license-files = ["LICENSE", "NOTICE"]
+authors = [{ name = "NhanVienCuaToi contributors" }]
+dependencies = ["jsonschema>=4.23,<5"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8,<10", "ruff>=0.9,<1", "mypy>=1.14,<3", "types-jsonschema"]
+
+[project.scripts]
+nvc = "nhanviencuatoi.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/nhanviencuatoi"]
+
+[tool.hatch.build.targets.wheel.force-include]
+"pack" = "nhanviencuatoi/_pack"
+"schemas" = "nhanviencuatoi/_schemas"
+"benchmarks" = "nhanviencuatoi/_benchmarks"
+
+[tool.hatch.build.targets.sdist]
+exclude = ["**/node_modules", "**/dist", ".venv"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q --strict-markers"
+markers = ["e2e: needs node, a browser and example dependencies"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+extend-exclude = ["benchmarks", "examples", "tools"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S", "RUF"]
+ignore = ["RUF001", "RUF002", "RUF003", "S603"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S101", "S105", "S106", "S607"]
+
+[tool.mypy]
+strict = true
+files = ["src"]

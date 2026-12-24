@@ -1,0 +1,12 @@
+{
+  "name": "@nhanviencuatoi/web-inspector",
+  "version": "0.1.0-dev.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "engines": { "node": ">=22.18" },
+  "bin": { "nvc-inspect": "src/cli.ts" },
+  "scripts": { "typecheck": "tsc", "test": "node --test 'test/*.test.ts'" },
+  "dependencies": { "playwright": "1.66.1" },
+  "devDependencies": { "@types/node": "^22.0.0", "typescript": "^7.1.2" }
+}

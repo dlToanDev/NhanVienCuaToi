@@ -1,0 +1,177 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "NhanVienCuaToi project config",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "adapter",
+    "gates"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "adapter": {
+      "type": "string",
+      "minLength": 1
+    },
+    "language": {
+      "enum": [
+        "vi",
+        "en"
+      ]
+    },
+    "gates": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "domain",
+          "argv"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_-]*$",
+            "not": {
+              "const": "governance"
+            }
+          },
+          "domain": {
+            "enum": [
+              "requirement",
+              "architecture",
+              "frontend",
+              "backend",
+              "database",
+              "ai",
+              "security",
+              "testing",
+              "performance",
+              "release",
+              "docs"
+            ]
+          },
+          "argv": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "minItems": 1
+          },
+          "required": {
+            "type": "boolean"
+          },
+          "timeout_s": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "maximum": 3600
+          },
+          "cwd": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^(?!/)(?![A-Za-z]:)(?!.*(^|/)\\.\\.(/|$))[^\\\\]+$"
+          },
+          "env_allow": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "modes": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "FAST",
+                "STANDARD",
+                "ADVANCED",
+                "STRICT"
+              ]
+            }
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "required_domains": {
+      "type": "object",
+      "description": "Extra domains that must have a passing gate, per mode",
+      "propertyNames": {
+        "enum": [
+          "FAST",
+          "STANDARD",
+          "ADVANCED",
+          "STRICT"
+        ]
+      },
+      "additionalProperties": {
+        "type": "array",
+        "items": {
+          "enum": [
+            "requirement",
+            "architecture",
+            "frontend",
+            "backend",
+            "database",
+            "ai",
+            "security",
+            "testing",
+            "performance",
+            "release",
+            "docs"
+          ]
+        }
+      }
+    },
+    "origin_allowlist": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "scan": {
+      "type": "object",
+      "properties": {
+        "include": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "exclude": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "not_applicable": {
+      "type": "object",
+      "description": "Domains without a gate, with the reason",
+      "propertyNames": {
+        "enum": [
+          "requirement",
+          "architecture",
+          "frontend",
+          "backend",
+          "database",
+          "ai",
+          "security",
+          "testing",
+          "performance",
+          "release",
+          "docs"
+        ]
+      },
+      "additionalProperties": {
+        "type": "string",
+        "minLength": 3
+      }
+    }
+  },
+  "additionalProperties": false
+}

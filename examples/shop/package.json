@@ -1,0 +1,18 @@
+{
+  "name": "nvc-example-shop",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22.18" },
+  "scripts": {
+    "build": "esbuild src/main.tsx --bundle --minify --define:process.env.NODE_ENV='\"production\"' --outdir=dist --entry-names=app",
+    "start": "node --disable-warning=ExperimentalWarning server/index.ts",
+    "typecheck": "tsc",
+    "test": "npm run build --silent && node --disable-warning=ExperimentalWarning --test 'tests/*.spec.ts'"
+  },
+  "dependencies": { "express": "^5.0.0", "react": "^19.0.0", "react-dom": "^19.0.0", "react-router-dom": "^7.0.0" },
+  "devDependencies": {
+    "@types/express": "^5.0.0", "@types/node": "^22.0.0", "@types/react": "^19.0.0", "@types/react-dom": "^19.0.0",
+    "esbuild": "^0.28.0", "playwright": "1.66.1", "typescript": "^7.1.2"
+  }
+}

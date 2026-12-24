@@ -1,0 +1,83 @@
+{
+  "comment": "Used by both the Python CLI and the TypeScript inspector. Keep the syntax common to both regex engines and every repetition bounded; \\1 marks a group.",
+  "rules": [
+    {
+      "name": "private_key",
+      "flags": "is",
+      "pattern": "-----BEGIN [A-Z ]{0,40}PRIVATE KEY-----.*?(?:-----END [A-Z ]{0,40}KEY-----|$)",
+      "replacement": "[private-key]"
+    },
+    {
+      "name": "header",
+      "flags": "i",
+      "pattern": "(\\b(?:authorization|proxy-authorization|cookie|set-cookie)[\\\"']?\\s{0,5}[:=]\\s{0,5})(?![\\\"']?\\[(?:redacted|token|private-key|query)\\])(?:\\\"(?:[^\\\"\\\\]|\\\\.)*\\\"|'(?:[^'\\\\]|\\\\.)*'|[^\\r\\n]+)",
+      "replacement": "\\1[redacted]"
+    },
+    {
+      "name": "url_credentials",
+      "flags": "i",
+      "pattern": "((?<![a-z0-9+.-])[a-z][a-z0-9+.-]{1,20}://)(?!\\[redacted\\])[^\\s/@:]{0,200}:[^\\s/]{1,200}@",
+      "replacement": "\\1[redacted]@"
+    },
+    {
+      "name": "url_query",
+      "flags": "i",
+      "pattern": "(\\b(?:https?|wss?)://[^\\s?#\\\"'<>]{0,500})[?#](?!\\[query\\])[^\\s\\\"'<>]+",
+      "replacement": "\\1?[query]"
+    },
+    {
+      "name": "path_query",
+      "flags": "i",
+      "pattern": "((?<![\\w/.%~:-])/[\\w./%~:-]{1,300})\\?(?!\\[query\\])[^\\s\\\"'<>=]{1,100}=[^\\s\\\"'<>]*",
+      "replacement": "\\1?[query]"
+    },
+    {
+      "name": "token",
+      "flags": "i",
+      "pattern": "(?<![\\w-])eyJ[\\w-]{5,2000}\\.[\\w-]{5,2000}\\.[\\w-]{5,2000}|\\b(?:sk|pk|rk)[-_][\\w-]{16,}|\\bgh[pousr]_\\w{20,}|\\bgithub_pat_\\w{20,}|\\bA(?:KIA|SIA)[A-Z0-9]{16}\\b|\\bxox[abprs]-[\\w-]{10,}|\\bAIza[\\w-]{30,}|\\bBearer\\s{1,5}(?!\\[)[\\w.~+/-]{8,}=*",
+      "replacement": "[token]"
+    },
+    {
+      "name": "cli_secret",
+      "flags": "i",
+      "pattern": "(?<![\\w-])(--?(?:mật khẩu|mat khau|[\\w-]{0,40}(?:password|passwd|passphrase|pwd|secret|token|api[_-]?key|access[_-]?key|private[_-]?key|session[_-]?id|otp)[\\w-]{0,40})\\s{1,5})(?![\\\"']?\\[(?:redacted|token|private-key|query)\\])(?!-)(?:\\\"(?:[^\\\"\\\\]|\\\\.)*\\\"|'(?:[^'\\\\]|\\\\.)*'|[^\\s]+)",
+      "replacement": "\\1[redacted]"
+    },
+    {
+      "name": "secret_phrase",
+      "flags": "i",
+      "pattern": "((?:mật khẩu|mat khau|(?:password|passwd|passphrase|pwd|secret|token|api[_-]?key|access[_-]?key|private[_-]?key|session[_-]?id|otp)[\\w-]{0,40})\\s{1,5}(?:là|la|is)\\s{1,5})(?![\\\"']?\\[(?:redacted|token|private-key|query)\\])(?:\\\"(?:[^\\\"\\\\]|\\\\.)*\\\"|'(?:[^'\\\\]|\\\\.)*'|[^\\s,;]+)",
+      "replacement": "\\1[redacted]"
+    },
+    {
+      "name": "secret_line",
+      "flags": "i",
+      "pattern": "((?:mật khẩu|mat khau|(?:password|passwd|passphrase|pwd|secret|token|api[_-]?key|access[_-]?key|private[_-]?key|session[_-]?id|otp)[\\w-]{0,40})\\s{0,5}:\\s{1,5})(?![\\\"']?\\[(?:redacted|token|private-key|query)\\])(?:\\\"(?:[^\\\"\\\\]|\\\\.)*\\\"|'(?:[^'\\\\]|\\\\.)*'|[^,;&}\\\"'\\r\\n]+)",
+      "replacement": "\\1[redacted]"
+    },
+    {
+      "name": "secret",
+      "flags": "i",
+      "pattern": "((?:mật khẩu|mat khau|(?:password|passwd|passphrase|pwd|secret|token|api[_-]?key|access[_-]?key|private[_-]?key|session[_-]?id|otp)[\\w-]{0,40})[\\\"']?\\s{0,5}[:=]\\s{0,5})(?![\\\"']?\\[(?:redacted|token|private-key|query)\\])(?:\\\"(?:[^\\\"\\\\]|\\\\.)*\\\"|'(?:[^'\\\\]|\\\\.)*'|[^\\s,;&}\\\"']+)",
+      "replacement": "\\1[redacted]"
+    },
+    {
+      "name": "email",
+      "flags": "i",
+      "pattern": "[\\w.+-]{1,64}@[\\w-]{1,63}(?:\\.[\\w-]{1,63}){1,8}",
+      "replacement": "[email]"
+    },
+    {
+      "name": "card",
+      "flags": "i",
+      "pattern": "\\b(?:\\d{4}[ -]){3}\\d{4}\\b|\\b[3-6]\\d{15}\\b",
+      "replacement": "[card]"
+    },
+    {
+      "name": "phone",
+      "flags": "i",
+      "pattern": "(?<![\\w.])(?:\\+84|84|0)(?:[ .-]?\\d){9}(?![\\w])",
+      "replacement": "[phone]"
+    }
+  ]
+}

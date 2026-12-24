@@ -1,0 +1,5 @@
+.toolbar { display: flex; gap: 16px; }
+.buy { width: 480px; background: #15803d; color: #ffffff; }
+@media (max-width: 600px) {
+  .toolbar { flex-direction: column; }
+}

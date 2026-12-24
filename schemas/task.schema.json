@@ -1,0 +1,189 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Routed task",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "id",
+    "request",
+    "mode",
+    "kind",
+    "risk_flags",
+    "domains",
+    "selected_skills",
+    "selected_roles",
+    "workflow",
+    "relevant_paths",
+    "acceptance_criteria",
+    "approval_required",
+    "needs_resolution",
+    "context_budget",
+    "evidence_required",
+    "reasons"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+    },
+    "request": {
+      "type": "string",
+      "minLength": 1
+    },
+    "mode": {
+      "enum": [
+        "FAST",
+        "STANDARD",
+        "ADVANCED",
+        "STRICT"
+      ]
+    },
+    "kind": {
+      "enum": [
+        "cosmetic",
+        "bugfix",
+        "feature",
+        "refactor",
+        "migration",
+        "deploy",
+        "docs",
+        "commit"
+      ]
+    },
+    "risk_flags": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "auth",
+          "payment",
+          "data_loss",
+          "migration",
+          "production",
+          "secrets"
+        ]
+      },
+      "uniqueItems": true
+    },
+    "domains": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "requirement",
+          "architecture",
+          "frontend",
+          "backend",
+          "database",
+          "ai",
+          "security",
+          "testing",
+          "performance",
+          "release",
+          "docs"
+        ]
+      },
+      "uniqueItems": true
+    },
+    "selected_skills": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "selected_roles": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "workflow": {
+      "type": "string",
+      "minLength": 1
+    },
+    "relevant_paths": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "pattern": "^(?!/)(?![A-Za-z]:)(?!.*(^|/)\\.\\.(/|$))[^\\\\]+$"
+      }
+    },
+    "acceptance_criteria": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "properties": {
+          "text": {
+            "type": "string",
+            "minLength": 1
+          },
+          "gate": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "approval_required": {
+      "type": "boolean"
+    },
+    "needs_resolution": {
+      "type": "boolean"
+    },
+    "context_budget": {
+      "type": "object",
+      "required": [
+        "min_tokens",
+        "max_tokens"
+      ],
+      "properties": {
+        "min_tokens": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "max_tokens": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false
+    },
+    "evidence_required": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "reasons": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "base_revision": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[0-9a-f]{40,64}$"
+    },
+    "governance": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "size",
+          "clean-code",
+          "architecture",
+          "docs-sync",
+          "commit"
+        ]
+      }
+    }
+  },
+  "additionalProperties": false
+}

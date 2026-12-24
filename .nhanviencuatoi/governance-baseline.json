@@ -1,0 +1,661 @@
+{
+ "schema_version": 1,
+ "created_at": "2026-12-24",
+ "revision": null,
+ "entries": [
+  {
+   "rule": "cognitive-complexity",
+   "path": "benchmarks/support.py",
+   "symbol": "lint_errors",
+   "value": 24
+  },
+  {
+   "rule": "cyclomatic-complexity",
+   "path": "benchmarks/support.py",
+   "symbol": "lint_errors",
+   "value": 15
+  },
+  {
+   "rule": "cognitive-complexity",
+   "path": "benchmarks/tasks/legacy-intent/solution/1/src/intent_service.py",
+   "symbol": "DeterministicIntentService.resolve",
+   "value": 25
+  },
+  {
+   "rule": "cyclomatic-complexity",
+   "path": "benchmarks/tasks/legacy-intent/solution/1/src/intent_service.py",
+   "symbol": "DeterministicIntentService.resolve",
+   "value": 26
+  },
+  {
+   "rule": "duplication",
+   "path": "benchmarks/tasks/legacy-intent/solution/1/src/intent_service.py",
+   "symbol": null,
+   "value": 99.4
+  },
+  {
+   "rule": "cognitive-complexity",
+   "path": "benchmarks/tasks/legacy-intent/workspace/src/intent_service.py",
+   "symbol": "DeterministicIntentService.resolve",
+   "value": 24
+  },
+  {
+   "rule": "cyclomatic-complexity",
+   "path": "benchmarks/tasks/legacy-intent/workspace/src/intent_service.py",
+   "symbol": "DeterministicIntentService.resolve",
+   "value": 25
+  },
+  {
+   "rule": "duplication",
+   "path": "benchmarks/tasks/legacy-intent/workspace/src/intent_service.py",
+   "symbol": null,
+   "value": 98.5
+  },
+  {
+   "rule": "cyclomatic-complexity",
+   "path": "benchmarks/tasks/mobile-layout/evaluator.py",
+   "symbol": "width",
+   "value": 11
+  },
+  {
+   "rule": "duplication",
+   "path": "benchmarks/tasks/page-mapping/solution/2/src/pages/OrdersPage.jsx",
+   "symbol": null,
+   "value": 99.4
+  },
+  {
+   "rule": "duplication",
+   "path": "benchmarks/tasks/page-mapping/workspace/src/pages/OrdersPage.jsx",
+   "symbol": null,
+   "value": 100.0
+  },
+  {
+   "rule": "duplication",
+   "path": "benchmarks/tasks/page-mapping/workspace/src/pages/ReturnsPage.jsx",
+   "symbol": null,
+   "value": 58.1
+  },
+  {
+   "rule": "cognitive-complexity",
+   "path": "src/nhanviencuatoi/benchmark/scoring.py",
+   "symbol": "compare",
+   "value": 18
+  },
+  {
+   "rule": "cyclomatic-complexity",
+   "path": "src/nhanviencuatoi/benchmark/scoring.py",
+   "symbol": "compare",
+   "value": 19
+  },
+  {
+   "rule": "cyclomatic-complexity",
+   "path": "src/nhanviencuatoi/cli.py",
+   "symbol": "cmd_approve",
+   "value": 12
+  },
+  {
+   "rule": "cyclomatic-complexity",
+   "path": "src/nhanviencuatoi/context.py",
+   "symbol": "build_context",
+   "value": 16
+  },
+  {
+   "rule": "cyclomatic-complexity",
+   "path": "src/nhanviencuatoi/gates/evidence.py",
+   "symbol": "_govern",
+   "value": 15
+  },
+  {
+   "rule": "cyclomatic-complexity",
+   "path": "src/nhanviencuatoi/gates/evidence.py",
+   "symbol": "_review_changes",
+   "value": 11
+  },
+  {
+   "rule": "cyclomatic-complexity",
+   "path": "src/nhanviencuatoi/gates/evidence.py",
+   "symbol": "overall_status",
+   "value": 17
+  },
+  {
+   "rule": "cyclomatic-complexity",
+   "path": "src/nhanviencuatoi/governance/branches.py",
+   "symbol": "check_branch",
+   "value": 18
+  },
+  {
+   "rule": "cyclomatic-complexity",
+   "path": "src/nhanviencuatoi/governance/branches.py",
+   "symbol": "suggest_branch",
+   "value": 11
+  },
+  {
+   "rule": "cognitive-complexity",
+   "path": "src/nhanviencuatoi/governance/commands.py",
+   "symbol": "print_report",
+   "value": 17
+  },
+  {
+   "rule": "cyclomatic-complexity",
+   "path": "src/nhanviencuatoi/governance/commands.py",
+   "symbol": "print_report",
+   "value": 15
+  },
+  {
+   "rule": "cyclomatic-complexity",
+   "path": "src/nhanviencuatoi/governance/commits.py",
+   "symbol": "check_message",
+   "value": 15
+  },
+  {
+   "rule": "cyclomatic-complexity",
+   "path": "src/nhanviencuatoi/governance/documents.py",
+   "symbol": "_features",
+   "value": 15
+  },
+  {
+   "rule": "cyclomatic-complexity",
+   "path": "src/nhanviencuatoi/governance/engine.py",
+   "symbol": "collect",
+   "value": 13
+  },
+  {
+   "rule": "cyclomatic-complexity",
+   "path": "src/nhanviencuatoi/governance/engine.py",
+   "symbol": "duplication",
+   "value": 17
+  },
+  {
+   "rule": "cognitive-complexity",
+   "path": "src/nhanviencuatoi/governance/hooks.py",
+   "symbol": "plan",
+   "value": 16
+  },
+  {
+   "rule": "cyclomatic-complexity",
+   "path": "src/nhanviencuatoi/governance/hooks.py",
+   "symbol": "check_push",
+   "value": 11
+  },
+  {
+   "rule": "cyclomatic-complexity",
+   "path": "src/nhanviencuatoi/governance/hooks.py",
+   "symbol": "plan",
+   "value": 12
+  },
+  {
+   "rule": "cognitive-complexity",
+   "path": "src/nhanviencuatoi/governance/imports.py",
+   "symbol": "Resolver.script",
+   "value": 16
+  },
+  {
+   "rule": "cognitive-complexity",
+   "path": "src/nhanviencuatoi/governance/imports.py",
+   "symbol": "components",
+   "value": 22
+  },
+  {
+   "rule": "cognitive-complexity",
+   "path": "src/nhanviencuatoi/governance/imports.py",
+   "symbol": "import_edges",
+   "value": 19
+  },
+  {
+   "rule": "cyclomatic-complexity",
+   "path": "src/nhanviencuatoi/governance/imports.py",
+   "symbol": "Resolver.__init__",
+   "value": 12
+  },
+  {
+   "rule": "cyclomatic-complexity",
+   "path": "src/nhanviencuatoi/governance/imports.py",
+   "symbol": "Resolver.python",
+   "value": 16
+  },
+  {
+   "rule": "cyclomatic-complexity",
+   "path": "src/nhanviencuatoi/governance/imports.py",
+   "symbol": "Resolver.script",
+   "value": 13
+  },
+  {
+   "rule": "cyclomatic-complexity",
+   "path": "src/nhanviencuatoi/governance/imports.py",
+   "symbol": "_unreferenced",
+   "value": 11
+  },
+  {
+   "rule": "cyclomatic-complexity",
+   "path": "src/nhanviencuatoi/governance/imports.py",
+   "symbol": "components",
+   "value": 15
+  },
+  {
+   "rule": "cyclomatic-complexity",
+   "path": "src/nhanviencuatoi/governance/imports.py",
+   "symbol": "graph_findings",
+   "value": 14
+  },
+  {
+   "rule": "function-nesting",
+   "path": "src/nhanviencuatoi/governance/imports.py",
+   "symbol": "components",
+   "value": 4
+  },
+  {
+   "rule": "function-nesting",
+   "path": "src/nhanviencuatoi/governance/imports.py",
+   "symbol": "import_edges",
+   "value": 4
+  },
+  {
+   "rule": "cyclomatic-complexity",
+   "path": "src/nhanviencuatoi/governance/lint.py",
+   "symbol": "_checks",
+   "value": 14
+  },
+  {
+   "rule": "cyclomatic-complexity",
+   "path": "src/nhanviencuatoi/governance/lint.py",
+   "symbol": "_exception_findings",
+   "value": 11
+  },
+  {
+   "rule": "cyclomatic-complexity",
+   "path": "src/nhanviencuatoi/governance/lint.py",
+   "symbol": "_judge",
+   "value": 11
+  },
+  {
+   "rule": "cyclomatic-complexity",
+   "path": "src/nhanviencuatoi/governance/lint.py",
+   "symbol": "run",
+   "value": 17
+  },
+  {
+   "rule": "cyclomatic-complexity",
+   "path": "src/nhanviencuatoi/governance/loosening.py",
+   "symbol": "_weaker_policy",
+   "value": 14
+  },
+  {
+   "rule": "cognitive-complexity",
+   "path": "src/nhanviencuatoi/governance/policy.py",
+   "symbol": "default_kind",
+   "value": 25
+  },
+  {
+   "rule": "cyclomatic-complexity",
+   "path": "src/nhanviencuatoi/governance/policy.py",
+   "symbol": "default_kind",
+   "value": 24
+  },
+  {
+   "rule": "cognitive-complexity",
+   "path": "src/nhanviencuatoi/governance/python_facts.py",
+   "symbol": "_used_names",
+   "value": 17
+  },
+  {
+   "rule": "cyclomatic-complexity",
+   "path": "src/nhanviencuatoi/governance/python_facts.py",
+   "symbol": "_imports",
+   "value": 12
+  },
+  {
+   "rule": "cyclomatic-complexity",
+   "path": "src/nhanviencuatoi/governance/python_facts.py",
+   "symbol": "_used_names",
+   "value": 13
+  },
+  {
+   "rule": "cyclomatic-complexity",
+   "path": "src/nhanviencuatoi/governance/python_facts.py",
+   "symbol": "python_facts",
+   "value": 21
+  },
+  {
+   "rule": "function-nesting",
+   "path": "src/nhanviencuatoi/governance/python_facts.py",
+   "symbol": "_unreachable",
+   "value": 4
+  },
+  {
+   "rule": "cyclomatic-complexity",
+   "path": "src/nhanviencuatoi/governance/script_facts.py",
+   "symbol": "script_facts",
+   "value": 13
+  },
+  {
+   "rule": "cognitive-complexity",
+   "path": "src/nhanviencuatoi/governance/tree.py",
+   "symbol": "open_tree",
+   "value": 16
+  },
+  {
+   "rule": "cyclomatic-complexity",
+   "path": "src/nhanviencuatoi/governance/tree.py",
+   "symbol": "open_tree",
+   "value": 15
+  },
+  {
+   "rule": "cognitive-complexity",
+   "path": "src/nhanviencuatoi/installer.py",
+   "symbol": "_plan_block",
+   "value": 26
+  },
+  {
+   "rule": "cognitive-complexity",
+   "path": "src/nhanviencuatoi/installer.py",
+   "symbol": "apply_plan",
+   "value": 16
+  },
+  {
+   "rule": "cognitive-complexity",
+   "path": "src/nhanviencuatoi/installer.py",
+   "symbol": "doctor",
+   "value": 16
+  },
+  {
+   "rule": "cognitive-complexity",
+   "path": "src/nhanviencuatoi/installer.py",
+   "symbol": "plan_install",
+   "value": 29
+  },
+  {
+   "rule": "cognitive-complexity",
+   "path": "src/nhanviencuatoi/installer.py",
+   "symbol": "plan_uninstall",
+   "value": 34
+  },
+  {
+   "rule": "cyclomatic-complexity",
+   "path": "src/nhanviencuatoi/installer.py",
+   "symbol": "_plan_block",
+   "value": 15
+  },
+  {
+   "rule": "cyclomatic-complexity",
+   "path": "src/nhanviencuatoi/installer.py",
+   "symbol": "apply_plan",
+   "value": 18
+  },
+  {
+   "rule": "cyclomatic-complexity",
+   "path": "src/nhanviencuatoi/installer.py",
+   "symbol": "doctor",
+   "value": 21
+  },
+  {
+   "rule": "cyclomatic-complexity",
+   "path": "src/nhanviencuatoi/installer.py",
+   "symbol": "load_manifest",
+   "value": 12
+  },
+  {
+   "rule": "cyclomatic-complexity",
+   "path": "src/nhanviencuatoi/installer.py",
+   "symbol": "plan_install",
+   "value": 23
+  },
+  {
+   "rule": "cyclomatic-complexity",
+   "path": "src/nhanviencuatoi/installer.py",
+   "symbol": "plan_uninstall",
+   "value": 25
+  },
+  {
+   "rule": "cyclomatic-complexity",
+   "path": "src/nhanviencuatoi/mapping/files.py",
+   "symbol": "source_files",
+   "value": 15
+  },
+  {
+   "rule": "cognitive-complexity",
+   "path": "src/nhanviencuatoi/mapping/graph.py",
+   "symbol": "trace",
+   "value": 38
+  },
+  {
+   "rule": "cyclomatic-complexity",
+   "path": "src/nhanviencuatoi/mapping/graph.py",
+   "symbol": "_page_files",
+   "value": 12
+  },
+  {
+   "rule": "cyclomatic-complexity",
+   "path": "src/nhanviencuatoi/mapping/graph.py",
+   "symbol": "check_map",
+   "value": 23
+  },
+  {
+   "rule": "cyclomatic-complexity",
+   "path": "src/nhanviencuatoi/mapping/graph.py",
+   "symbol": "load_graph",
+   "value": 11
+  },
+  {
+   "rule": "cyclomatic-complexity",
+   "path": "src/nhanviencuatoi/mapping/graph.py",
+   "symbol": "trace",
+   "value": 25
+  },
+  {
+   "rule": "function-nesting",
+   "path": "src/nhanviencuatoi/mapping/graph.py",
+   "symbol": "trace",
+   "value": 4
+  },
+  {
+   "rule": "cognitive-complexity",
+   "path": "src/nhanviencuatoi/mapping/resolver.py",
+   "symbol": "_observations",
+   "value": 16
+  },
+  {
+   "rule": "cyclomatic-complexity",
+   "path": "src/nhanviencuatoi/mapping/resolver.py",
+   "symbol": "_candidate",
+   "value": 15
+  },
+  {
+   "rule": "cyclomatic-complexity",
+   "path": "src/nhanviencuatoi/mapping/resolver.py",
+   "symbol": "_doubt",
+   "value": 11
+  },
+  {
+   "rule": "cyclomatic-complexity",
+   "path": "src/nhanviencuatoi/mapping/resolver.py",
+   "symbol": "_match_words",
+   "value": 16
+  },
+  {
+   "rule": "cyclomatic-complexity",
+   "path": "src/nhanviencuatoi/mapping/resolver.py",
+   "symbol": "_observations",
+   "value": 17
+  },
+  {
+   "rule": "cyclomatic-complexity",
+   "path": "src/nhanviencuatoi/mapping/resolver.py",
+   "symbol": "_positions",
+   "value": 11
+  },
+  {
+   "rule": "cyclomatic-complexity",
+   "path": "src/nhanviencuatoi/mapping/resolver.py",
+   "symbol": "_read_page",
+   "value": 11
+  },
+  {
+   "rule": "cyclomatic-complexity",
+   "path": "src/nhanviencuatoi/mapping/resolver.py",
+   "symbol": "colour_name",
+   "value": 12
+  },
+  {
+   "rule": "cyclomatic-complexity",
+   "path": "src/nhanviencuatoi/mapping/resolver.py",
+   "symbol": "resolve",
+   "value": 17
+  },
+  {
+   "rule": "function-params",
+   "path": "src/nhanviencuatoi/mapping/resolver.py",
+   "symbol": "_observations",
+   "value": 5
+  },
+  {
+   "rule": "cognitive-complexity",
+   "path": "src/nhanviencuatoi/mapping/runtime.py",
+   "symbol": "merge_runtime",
+   "value": 33
+  },
+  {
+   "rule": "cyclomatic-complexity",
+   "path": "src/nhanviencuatoi/mapping/runtime.py",
+   "symbol": "_find",
+   "value": 19
+  },
+  {
+   "rule": "cyclomatic-complexity",
+   "path": "src/nhanviencuatoi/mapping/runtime.py",
+   "symbol": "merge_runtime",
+   "value": 25
+  },
+  {
+   "rule": "function-nesting",
+   "path": "src/nhanviencuatoi/mapping/runtime.py",
+   "symbol": "merge_runtime",
+   "value": 4
+  },
+  {
+   "rule": "cognitive-complexity",
+   "path": "src/nhanviencuatoi/mapping/scanner.py",
+   "symbol": "_Scan.declarations",
+   "value": 17
+  },
+  {
+   "rule": "cognitive-complexity",
+   "path": "src/nhanviencuatoi/mapping/scanner.py",
+   "symbol": "_Scan.jsx",
+   "value": 29
+  },
+  {
+   "rule": "cognitive-complexity",
+   "path": "src/nhanviencuatoi/mapping/scanner.py",
+   "symbol": "_Scan.run",
+   "value": 20
+  },
+  {
+   "rule": "cognitive-complexity",
+   "path": "src/nhanviencuatoi/mapping/scanner.py",
+   "symbol": "blank_comments",
+   "value": 27
+  },
+  {
+   "rule": "cognitive-complexity",
+   "path": "src/nhanviencuatoi/mapping/scanner.py",
+   "symbol": "tags",
+   "value": 26
+  },
+  {
+   "rule": "cyclomatic-complexity",
+   "path": "src/nhanviencuatoi/mapping/scanner.py",
+   "symbol": "_Scan.declarations",
+   "value": 16
+  },
+  {
+   "rule": "cyclomatic-complexity",
+   "path": "src/nhanviencuatoi/mapping/scanner.py",
+   "symbol": "_Scan.element",
+   "value": 20
+  },
+  {
+   "rule": "cyclomatic-complexity",
+   "path": "src/nhanviencuatoi/mapping/scanner.py",
+   "symbol": "_Scan.jsx",
+   "value": 25
+  },
+  {
+   "rule": "cyclomatic-complexity",
+   "path": "src/nhanviencuatoi/mapping/scanner.py",
+   "symbol": "_Scan.run",
+   "value": 19
+  },
+  {
+   "rule": "cyclomatic-complexity",
+   "path": "src/nhanviencuatoi/mapping/scanner.py",
+   "symbol": "_Scan.tests",
+   "value": 14
+  },
+  {
+   "rule": "cyclomatic-complexity",
+   "path": "src/nhanviencuatoi/mapping/scanner.py",
+   "symbol": "blank_comments",
+   "value": 17
+  },
+  {
+   "rule": "cyclomatic-complexity",
+   "path": "src/nhanviencuatoi/mapping/scanner.py",
+   "symbol": "rescan",
+   "value": 11
+  },
+  {
+   "rule": "cyclomatic-complexity",
+   "path": "src/nhanviencuatoi/mapping/scanner.py",
+   "symbol": "tags",
+   "value": 18
+  },
+  {
+   "rule": "cyclomatic-complexity",
+   "path": "src/nhanviencuatoi/memory.py",
+   "symbol": "add",
+   "value": 16
+  },
+  {
+   "rule": "cyclomatic-complexity",
+   "path": "src/nhanviencuatoi/router.py",
+   "symbol": "_choose_mode",
+   "value": 11
+  },
+  {
+   "rule": "cyclomatic-complexity",
+   "path": "src/nhanviencuatoi/router.py",
+   "symbol": "_find_domains",
+   "value": 15
+  },
+  {
+   "rule": "cyclomatic-complexity",
+   "path": "src/nhanviencuatoi/router.py",
+   "symbol": "route",
+   "value": 17
+  },
+  {
+   "rule": "function-params",
+   "path": "src/nhanviencuatoi/router.py",
+   "symbol": "_choose_mode",
+   "value": 6
+  },
+  {
+   "rule": "function-params",
+   "path": "tests/test_installer.py",
+   "symbol": "test_uninstall_never_joins_lines_added_around_the_block",
+   "value": 5
+  },
+  {
+   "rule": "function-params",
+   "path": "tests/webproject.py",
+   "symbol": "capture",
+   "value": 5
+  },
+  {
+   "rule": "function-params",
+   "path": "tests/webproject.py",
+   "symbol": "element",
+   "value": 6
+  }
+ ]
+}

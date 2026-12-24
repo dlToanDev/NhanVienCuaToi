@@ -1,0 +1,34 @@
+# Printed by `nvc ci print`. Make this job a required check, otherwise it only informs.
+name: governance
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  governance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+      BRANCH: ${{ github.head_ref || github.ref_name }}
+      NVC_APPROVED_GOVERNANCE: ${{ vars.NVC_APPROVED_GOVERNANCE }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - run: @INSTALL@
+      - name: Branch name
+        run: nvc branch check --name "$BRANCH"
+      - name: Commits and code
+        run: |
+          if [ -z "${BASE//0/}" ]; then
+            nvc commit check --range HEAD && nvc lint --all
+          else
+            nvc commit check --range "$BASE..HEAD" && nvc lint --base "$BASE"
+          fi

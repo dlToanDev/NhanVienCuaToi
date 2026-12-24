@@ -1,0 +1,102 @@
+{
+ "removed": [
+  [
+   "Authorization: Bearer abc.def-123",
+   "abc.def-123"
+  ],
+  [
+   "password=hunter2 next",
+   "hunter2"
+  ],
+  [
+   "{\"api_key\": \"zzz-999\"}",
+   "zzz-999"
+  ],
+  [
+   "mật khẩu: matkhau1",
+   "matkhau1"
+  ],
+  [
+   "Cookie: sid=1; theme=dark",
+   "sid=1"
+  ],
+  [
+   "postgres://admin:s3cret@db/x",
+   "s3cret"
+  ],
+  [
+   "GET http://localhost/a?token=q1w2&x=1 500",
+   "q1w2"
+  ],
+  [
+   "-----BEGIN PRIVATE KEY-----\nMIIabc\n-----END PRIVATE KEY-----",
+   "MIIabc"
+  ],
+  [
+   "a eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0In0.c2lnbmF0dXJlMTIz b",
+   "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0In0.c2lnbmF0dXJlMTIz"
+  ],
+  [
+   "gọi 0912345678",
+   "0912345678"
+  ],
+  [
+   "mail khach.hang@example.com",
+   "khach.hang"
+  ],
+  [
+   "{\"Authorization\": \"Basic dXNlcjpwYXNz\"}",
+   "dXNlcjpwYXNz"
+  ],
+  [
+   "{\"cookie\": \"sid=abc777\"}",
+   "abc777"
+  ],
+  [
+   "SECRET_KEY=django-insecure-q1",
+   "django-insecure-q1"
+  ],
+  [
+   "DB_PWD=hunter2",
+   "hunter2"
+  ],
+  [
+   "run --password hunter2 now",
+   "hunter2"
+  ],
+  [
+   "mật khẩu là matkhau1",
+   "matkhau1"
+  ],
+  [
+   "mật khẩu: xyz1",
+   "xyz1"
+  ],
+  [
+   "GET /reset?code=abc123def 500",
+   "abc123def"
+  ],
+  [
+   "{\"password\":\"ab\\\"cdSECRET\"}",
+   "cdSECRET"
+  ],
+  [
+   "postgres://u:p@ssw0rd@db/x",
+   "ssw0rd"
+  ],
+  [
+   "password: correct horse battery",
+   "battery"
+  ]
+ ],
+ "kept": [
+  "Lỗi 500 tại /api/products",
+  "đơn hàng 20261224",
+  "v1.2.3",
+  "Nút góc phải trên không bấm được",
+  "# pass 8",
+  "tests/test_a.py::test_b passed",
+  "đường dẫn /products/12 bị lỗi",
+  "mật khẩu không được để trống"
+ ]
+}

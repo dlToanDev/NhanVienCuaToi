@@ -1,0 +1,266 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Project governance policy",
+  "type": "object",
+  "required": [
+    "schema_version"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "limits": {
+      "type": "object",
+      "propertyNames": {
+        "enum": [
+          "page",
+          "component",
+          "hook",
+          "controller",
+          "service",
+          "repository",
+          "utility",
+          "middleware",
+          "ai-handler",
+          "game-system",
+          "test",
+          "source"
+        ]
+      },
+      "additionalProperties": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 1500
+      }
+    },
+    "metrics": {
+      "type": "object",
+      "propertyNames": {
+        "enum": [
+          "function-size",
+          "function-params",
+          "function-nesting",
+          "cyclomatic-complexity",
+          "cognitive-complexity",
+          "duplication"
+        ]
+      },
+      "additionalProperties": {
+        "type": "number",
+        "minimum": 1
+      }
+    },
+    "errors": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "function-size",
+          "function-params",
+          "function-nesting",
+          "cyclomatic-complexity",
+          "cognitive-complexity",
+          "duplication",
+          "unreferenced-module"
+        ]
+      }
+    },
+    "disabled": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "file-size",
+          "dense-lines",
+          "unused-import",
+          "dead-code",
+          "unreferenced-module",
+          "circular-dependency",
+          "layer-violation",
+          "blanket-suppression",
+          "function-size",
+          "function-params",
+          "function-nesting",
+          "cyclomatic-complexity",
+          "cognitive-complexity",
+          "duplication"
+        ]
+      }
+    },
+    "kinds": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "pattern",
+          "kind"
+        ],
+        "properties": {
+          "pattern": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^(?!/)(?![A-Za-z]:)(?!.*(^|/)\\.\\.(/|$))[^\\\\]+$"
+          },
+          "kind": {
+            "enum": [
+              "page",
+              "component",
+              "hook",
+              "controller",
+              "service",
+              "repository",
+              "utility",
+              "middleware",
+              "ai-handler",
+              "game-system",
+              "test",
+              "source"
+            ]
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "exclude": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "pattern",
+          "reason"
+        ],
+        "properties": {
+          "pattern": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^(?!/)(?![A-Za-z]:)(?!.*(^|/)\\.\\.(/|$))[^\\\\]+$"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 5
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "exceptions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "rule",
+          "path",
+          "max",
+          "owner",
+          "reason",
+          "expires",
+          "tests"
+        ],
+        "properties": {
+          "rule": {
+            "type": "string",
+            "minLength": 1
+          },
+          "path": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^(?!/)(?![A-Za-z]:)(?!.*(^|/)\\.\\.(/|$))[^\\\\*?\\[\\]]+$"
+          },
+          "max": {
+            "type": "number",
+            "minimum": 1
+          },
+          "owner": {
+            "type": "string",
+            "minLength": 1
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 5
+          },
+          "expires": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "tests": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "^(?!/)(?![A-Za-z]:)(?!.*(^|/)\\.\\.(/|$))[^\\\\*?\\[\\]]+$"
+            },
+            "minItems": 1
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "linters": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "format",
+          "languages",
+          "argv"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_-]*$"
+          },
+          "format": {
+            "enum": [
+              "ruff",
+              "eslint",
+              "oxlint"
+            ]
+          },
+          "languages": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "minItems": 1
+          },
+          "argv": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "minItems": 1
+          },
+          "timeout_s": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "maximum": 3600
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "branches": {
+      "type": "object",
+      "properties": {
+        "types": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+          },
+          "minItems": 1
+        },
+        "long_lived": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+          }
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}

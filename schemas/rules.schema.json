@@ -1,0 +1,103 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Constitution rules",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "rules"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "rules": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "severity",
+          "applies_when",
+          "requirements",
+          "forbidden",
+          "verification",
+          "enforcement",
+          "exceptions",
+          "sources"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^NVC-[0-9]{3}$"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1
+          },
+          "severity": {
+            "enum": [
+              "P0",
+              "P1",
+              "P2",
+              "P3"
+            ]
+          },
+          "applies_when": {
+            "type": "string",
+            "minLength": 1
+          },
+          "requirements": {
+            "type": "string",
+            "minLength": 1
+          },
+          "forbidden": {
+            "type": "string",
+            "minLength": 1
+          },
+          "verification": {
+            "type": "string",
+            "minLength": 1
+          },
+          "enforcement": {
+            "enum": [
+              "automated",
+              "partial",
+              "review_required"
+            ]
+          },
+          "checker": {
+            "type": "string"
+          },
+          "exceptions": {
+            "type": "string",
+            "minLength": 1
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "additionalProperties": false,
+        "if": {
+          "properties": {
+            "enforcement": {
+              "enum": [
+                "automated",
+                "partial"
+              ]
+            }
+          }
+        },
+        "then": {
+          "required": [
+            "checker"
+          ]
+        }
+      }
+    }
+  },
+  "additionalProperties": false
+}

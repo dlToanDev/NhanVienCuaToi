@@ -1,0 +1,82 @@
+{
+  "schema_version": 1,
+  "exceptions": [
+    {
+      "rule": "secret",
+      "path": "tests/redaction-cases.json",
+      "max": 4,
+      "owner": "maintainers",
+      "reason": "made-up tokens that redaction must recognise",
+      "expires": "2027-12-31",
+      "tests": [
+        "tests/test_feedback.py"
+      ]
+    },
+    {
+      "rule": "secret",
+      "path": "tests/test_feedback.py",
+      "max": 4,
+      "owner": "maintainers",
+      "reason": "made-up tokens that redaction must recognise",
+      "expires": "2027-12-31",
+      "tests": [
+        "tests/test_feedback.py"
+      ]
+    },
+    {
+      "rule": "secret",
+      "path": "tools/web-inspector/test/inspector.test.ts",
+      "max": 1,
+      "owner": "maintainers",
+      "reason": "made-up token that redaction must recognise",
+      "expires": "2027-12-31",
+      "tests": [
+        "tests/test_feedback.py"
+      ]
+    },
+    {
+      "rule": "file-size",
+      "path": "benchmarks/tasks/legacy-intent/workspace/src/intent_service.py",
+      "max": 644,
+      "owner": "maintainers",
+      "reason": "oversized on purpose: the legacy scenario starts here",
+      "expires": "2027-12-31",
+      "tests": [
+        "tests/test_benchmark.py"
+      ]
+    },
+    {
+      "rule": "file-size",
+      "path": "benchmarks/tasks/legacy-intent/solution/1/src/intent_service.py",
+      "max": 644,
+      "owner": "maintainers",
+      "reason": "reference solution of the legacy scenario",
+      "expires": "2027-12-31",
+      "tests": [
+        "tests/test_benchmark.py"
+      ]
+    },
+    {
+      "rule": "function-size",
+      "path": "benchmarks/tasks/legacy-intent/workspace/src/intent_service.py",
+      "max": 74,
+      "owner": "maintainers",
+      "reason": "oversized on purpose: the legacy scenario starts here",
+      "expires": "2027-12-31",
+      "tests": [
+        "tests/test_benchmark.py"
+      ]
+    },
+    {
+      "rule": "function-size",
+      "path": "benchmarks/tasks/legacy-intent/solution/1/src/intent_service.py",
+      "max": 77,
+      "owner": "maintainers",
+      "reason": "oversized on purpose: the legacy scenario starts here",
+      "expires": "2027-12-31",
+      "tests": [
+        "tests/test_benchmark.py"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,1 @@
+[F](orders): subtract discounts from the total

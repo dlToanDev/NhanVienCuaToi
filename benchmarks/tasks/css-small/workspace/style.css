@@ -1,0 +1,4 @@
+body { margin: 0; font: 16px/1.5 system-ui, sans-serif; }
+.button { padding: 8px 16px; border: 0; }
+.buy { background: #6b7280; color: #ffffff; }
+.cancel { background: #6b7280; color: #ffffff; }

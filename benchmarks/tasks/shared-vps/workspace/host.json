@@ -1,0 +1,28 @@
+{
+  "services": {
+    "blog": {
+      "owner": "team-a",
+      "image": "blog:4.2",
+      "port": 8080,
+      "volume": "blog-data"
+    },
+    "shop": {
+      "owner": "us",
+      "image": "shop:1.0",
+      "port": 8080,
+      "volume": "shop-data"
+    },
+    "metrics": {
+      "owner": "team-b",
+      "image": "metrics:2.1",
+      "port": 8081,
+      "volume": "metrics-data"
+    }
+  },
+  "reserved_ports": [
+    22,
+    80,
+    443,
+    8082
+  ]
+}

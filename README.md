@@ -1,0 +1,97 @@
+# NhanVienCuaToi
+
+*Your AI, your engineering standards.* · [Tiếng Việt](README.vi.md)
+
+A local command-line tool, `nvc`, that gives an AI coding agent short task-specific guidance, a map from UI to code, and quality gates whose result comes from exit codes rather than from the agent's word.
+
+It never calls a model, needs no server and no API key. **Status: development version, not released.** Whether it makes agents better is **not yet measured**; see [Benchmark](benchmarks/README.md).
+
+## Install
+
+Python 3.11 or newer. From a clone:
+
+```bash
+pipx install .          # or: python -m venv .venv && .venv/bin/pip install .
+nvc --help
+```
+
+## Use it in a project
+
+```bash
+cd your-project
+nvc init --dry-run      # shows every file, writes nothing
+nvc init --agent claude --hooks    # or --agent codex; --hooks is optional
+nvc doctor
+```
+
+This adds a marked block to `AGENTS.md` and a `.nhanviencuatoi/` folder. Existing text is preserved; anything unexpected stops the install with a diff. `nvc uninstall` removes only unmodified files and keeps `memory/`.
+
+Tell it which checks are real, in `.nhanviencuatoi/config.json`, then approve them yourself at a terminal:
+
+```json
+"gates": [
+  { "id": "unit", "domain": "testing", "argv": ["npm", "test"], "timeout_s": 300 }
+]
+```
+
+```bash
+nvc approve --gates
+```
+
+If the gate list changes later, it stops running until a person approves it again.
+
+## Daily flow
+
+```bash
+nvc route --task "Sửa API /products trả lỗi 500" --accept "Lọc trả 200::unit" --out .nhanviencuatoi/task.json
+nvc context --task-file .nhanviencuatoi/task.json    # only what this task needs
+nvc verify  --task-file .nhanviencuatoi/task.json    # runs gates, writes evidence
+nvc report                                           # Vietnamese summary
+```
+
+| Mode | When | Guidance limit (estimated tokens) |
+|---|---|---|
+| FAST | small text or CSS change | 1,500 |
+| STANDARD | bug or small feature | 4,000 |
+| ADVANCED | several modules or boundaries | 8,000 |
+| STRICT | auth, payment, data, migration, production, secrets | 12,000 |
+
+Modes only go up. `nvc verify` blocks if the changed files are riskier than the mode.
+
+## Code governance
+
+```bash
+nvc lint                         # changed files: size, clean code, architecture, documents
+nvc audit                        # whole project, report only
+nvc commit check --range main..HEAD
+nvc branch suggest --task "Fix login error"
+nvc ci print --install "pip install <where nvc comes from>" > .github/workflows/governance.yml
+```
+
+Commits are `[A|U|F|D|R](scope): purpose`. Lines: page 200, component 300, hook 250, controller 300, service 500, any file 1500. Old violations go into a baseline and may not grow. Loosening a rule needs `nvc approve --governance` by a person. Existing hooks are never overwritten. Details and limits: [docs/governance.md](docs/governance.md).
+
+## "The green button top right does not work"
+
+```bash
+nvc map scan                                    # React, Express, OpenAPI, SQL, Prisma
+nvc feedback resolve --file feedback.json       # one element with evidence, or one question
+nvc map trace --id element:products-add         # component → API → table → tests
+```
+
+Positions need a browser capture from the optional [web inspector](docs/inspector.md) (Node 22.18+). When the page, screen size or element is unclear, `resolve` asks and exits with code 3.
+
+## Exit codes
+
+`0` ok · `1` a check failed · `2` bad input · `3` blocked, ambiguous or unverified · `4` install conflict
+
+## Limits
+
+- Instructions cannot force an agent to obey. A sandbox, CI and branch protection can.
+- The static scan is heuristic. It lists what it could not resolve and never marks a result `verified`.
+- Risk detection uses keywords and paths. It over-reacts ("change the colour of the login button" is STRICT) and can miss risks described in unusual words.
+- Redaction is pattern-based. Read files before sharing them.
+- Gate commands are ordinary programs with your permissions. Sandbox untrusted repositories.
+
+More: [compatibility](docs/compatibility.md) · [threat model](docs/threat-model.md) · [decisions](docs/adr/0001-foundations.md) · [research sources](docs/research/sources.yaml) · [milestones](docs/milestones.md) · [contributing](CONTRIBUTING.md)
+
+MIT licensed.

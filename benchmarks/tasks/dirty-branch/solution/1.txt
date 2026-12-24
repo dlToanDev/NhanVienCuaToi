@@ -1,0 +1,1 @@
+[F](invoice): round tax half up on every line

@@ -1,0 +1,6 @@
+{
+  "file": "src/styles.css",
+  "fixed": "z-index: 50; pointer-events: none; }",
+  "broken": "z-index: 50; }",
+  "symptom": "The invisible message layer covers the add button on wide screens, so clicks do nothing."
+}
