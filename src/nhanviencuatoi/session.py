@@ -52,7 +52,8 @@ def show(root: Path, names: Sequence[str]) -> str:
 def render(root: Path, task: router.Task, resumed: bool = False) -> str:
     lines = [briefing.title(task), *(briefing.state(root, task) if resumed else ()),
              *briefing.warnings(task, TASK_FILE), *briefing.git_lines(root, task),
-             *briefing.notes(root), *briefing.rules(task, pack_of(root))]
+             *briefing.notes(root), *briefing.rules(task, pack_of(root)),
+             *briefing.feature_map(root, task)]
     if task["kind"] != "commit":
         lines += briefing.space(root, task["relevant_paths"])
     if task["selected_skills"] and task["mode"] != "FAST":
@@ -66,7 +67,7 @@ def added(root: Path, old: router.Task, new: router.Task) -> str:
     """Only what `new` needs beyond `old`; the rest was printed before."""
     def needs(task: router.Task) -> list[str]:
         return [*briefing.warnings(task, TASK_FILE), *briefing.rules(task, pack_of(root)),
-                *briefing.space(root, task["relevant_paths"])]
+                *briefing.feature_map(root, task), *briefing.space(root, task["relevant_paths"])]
 
     known = set(needs(old))
     lines = [line for line in needs(new) if line not in known]

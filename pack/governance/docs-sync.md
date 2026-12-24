@@ -1,5 +1,5 @@
 ---
-brief: structure changed: update the architecture document in the same commit; if `.nhanviencuatoi/maps/features.json` exists, add a new page or feature to it
+brief: structure changed: update the architecture document in the same commit
 ---
 # Governance: documents
 

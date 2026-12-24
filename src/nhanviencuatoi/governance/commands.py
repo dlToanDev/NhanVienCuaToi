@@ -28,6 +28,11 @@ def _number(value: float | None) -> str:
     return "-" if value is None else f"{value:g}"
 
 
+def _summary(report: Report) -> str:
+    counts = ", ".join(f"{n} {k}" for k, n in report["summary"].items()) or "no findings"
+    return f"{report['status'].upper()}: {report['scope']['files']} files, {counts}"
+
+
 def print_report(report: Report, everything: bool = False) -> None:
     for item in report["findings"]:
         quiet = item["status"] in ("baseline", "excepted") or item["severity"] == "warning"
@@ -49,8 +54,7 @@ def print_report(report: Report, everything: bool = False) -> None:
         print(f"{reason} [{', '.join(checks)}]")
     for item in report["excluded"]:
         print(f"excluded {item['pattern']} ({item['files']} files): {item['reason']}")
-    counts = ", ".join(f"{n} {k}" for k, n in report["summary"].items()) or "no findings"
-    print(f"{report['status'].upper()}: {report['scope']['files']} files, {counts}")
+    print(_summary(report))
 
 
 def cmd_lint(args: Args) -> int:
@@ -163,7 +167,10 @@ def cmd_hooks_run(args: Args) -> int:
         print(f"error   {problem}")
     code = FAILED if problems else OK
     if report is not None:
-        print_report(report)
+        if report["status"] == "passed":
+            print(_summary(report))  # the details are one nvc lint away
+        else:
+            print_report(report)
         code = code or CODES[report["status"]]
     return code
 

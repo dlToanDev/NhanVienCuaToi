@@ -10,6 +10,7 @@ from .gates.report import current_status, latest_report
 from .governance import hooks
 from .governance.baseline import Entry, parse_baseline
 from .governance.branches import current_branch, suggest_branch
+from .governance.documents import FEATURES
 from .governance.lint import room
 from .installer import BASELINE
 from .packmeta import Doc, load_docs, read_doc
@@ -95,6 +96,12 @@ def _lessons(root: Path) -> list[str]:
     if stale := len(entries) - len(fresh):
         found.append(f"({stale} stale, not shown: nvc memory check)")
     return found
+
+
+def feature_map(root: Path, task: Task) -> list[str]:
+    if "docs-sync" not in task.get("governance", ()) or not safe_path(root, FEATURES).is_file():
+        return []
+    return [f"- feature map: add a new page or feature to {FEATURES}, with its docs and tests"]
 
 
 def notes(root: Path) -> list[str]:

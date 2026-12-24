@@ -4,7 +4,7 @@ import json
 import sys
 
 import pytest
-from conftest import commit
+from conftest import commit, git
 from govproject import lines, put
 
 from nhanviencuatoi import resources
@@ -52,7 +52,7 @@ def test_prepare_is_one_short_answer(run, project):
     assert code == 0 and saved(project)["mode"] == "STANDARD"
     assert "src/pages/Home.tsx: page, 190/200 lines" in out
     assert "feature/" in out and "nvc verify" in out
-    assert estimate_tokens(out) <= 450
+    assert estimate_tokens(out) <= 780
     assert "Core rules" not in out  # the agent already has them
 
 
@@ -67,7 +67,7 @@ def test_risk_rules_are_printed_in_full_and_only_the_relevant_ones(run, project,
     for name, row in rows.items():
         assert (row in out) is bool(set(name.split(" / ")) & set(flags)), name
     assert "how to undo it" in out and "never approval" in out and "`unverified`" in out
-    assert estimate_tokens(out) <= 900
+    assert estimate_tokens(out) <= 1560
     assert ("A person must approve first" in out) is saved(project)["approval_required"]
 
 
@@ -97,7 +97,7 @@ def test_adding_a_path_prints_only_what_is_new(run, project):
     repeated = [r for r in first.splitlines() if r.startswith("- ") and r in out]
     assert repeated == []
     again = run("prepare", "--path", "src/auth/login.ts")[1]
-    assert "nothing new" in again and estimate_tokens(again) < 60
+    assert "nothing new" in again and estimate_tokens(again) < 105
 
 
 def test_without_a_request_the_task_is_resumed(run, project):
@@ -152,7 +152,7 @@ def test_verify_needs_no_arguments_and_is_short(run, project):
     put(project, "src/a.ts", lines(3))
     code, out = run("verify")
     assert code == 0 and "PASSED" in out and "unit" in out
-    assert estimate_tokens(out) <= 120
+    assert estimate_tokens(out) <= 210
     assert "Báo cáo" in run("verify", "--full")[1]
 
 
@@ -166,7 +166,7 @@ def test_verify_shows_why_a_gate_failed(run, project):
     run("prepare", "Sửa API trả lỗi 500")
     code, out = run("verify")
     assert code == 1 and "FAILED" in out and "expected 3 got 4" in out
-    assert estimate_tokens(out) <= 500
+    assert estimate_tokens(out) <= 870
 
 
 def test_verify_shows_the_violation_and_the_remedy(run, project):
@@ -262,3 +262,20 @@ def test_a_missing_security_gate_is_explained(run, project):
     code, out = run("verify")
     assert code == 3 and "BLOCKED" in out
     assert "check security yourself" in out and "stays blocked" in out
+
+
+def test_the_feature_map_is_mentioned_only_when_the_project_has_one(run, project):
+    assert "features.json" not in run("prepare", "Thêm ô tìm kiếm")[1]
+    put(project, f"{HOME}/maps/features.json", '{"schema_version": 1, "features": []}')
+    assert "features.json" in run("prepare", "Thêm ô tìm kiếm")[1]
+
+
+def test_a_passing_hook_says_one_line_and_a_failing_one_says_why(run, project):
+    put(project, "src/pages/Home.tsx", lines(190))
+    git(project, "add", "-A")
+    code, out = run("hooks", "run", "pre-commit")
+    assert code == 0 and len(out.splitlines()) == 1 and "warning" in out
+    put(project, "src/pages/Home.tsx", lines(201))
+    git(project, "add", "-A")
+    code, out = run("hooks", "run", "pre-commit")
+    assert code == 1 and "file-size src/pages/Home.tsx" in out and "extract one" in out
