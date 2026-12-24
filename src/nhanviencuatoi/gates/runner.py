@@ -5,6 +5,7 @@ import os
 import shutil
 import signal
 import subprocess
+import sys
 import threading
 import time
 from collections.abc import Sequence
@@ -33,7 +34,7 @@ def find_program(name: str, folder: Path, env: dict[str, str]) -> str | None:
 
 
 def _kill_tree(process: subprocess.Popen[bytes]) -> None:
-    if os.name == "nt":
+    if sys.platform == "win32":  # the form mypy understands
         subprocess.run(["taskkill", "/T", "/F", "/PID", str(process.pid)],  # noqa: S607
                        capture_output=True, check=False)
     else:
