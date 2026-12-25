@@ -8,6 +8,8 @@ It never calls a model, needs no server and no API key. **Status: development ve
 
 ## Install
 
+New here? The [step-by-step guide](docs/huong-dan.md) has copy-paste prompts, including one that lets your agent [set the tool up for your project](docs/cai-dat-cho-ai.md) (both in Vietnamese).
+
 Python 3.11 or newer. From a clone:
 
 ```bash

@@ -12,4 +12,6 @@ A commit title that names both a feature and a fix is now refused instead of war
 
 The pre-commit hook adds the updated project map to a commit that adds or deletes code files.
 
+A step-by-step guide in Vietnamese with ready prompts, and setup instructions for an agent: `docs/huong-dan.md`, `docs/cai-dat-cho-ai.md`.
+
 An advanced benchmark suite of eight git scenarios in `benchmarks/advanced`; the first suite is unchanged.

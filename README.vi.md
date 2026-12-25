@@ -8,6 +8,8 @@ Công cụ không gọi model, không cần máy chủ hay API key. **Trạng th
 
 ## Cài đặt
 
+**Mới dùng lần đầu?** Xem [hướng dẫn từng bước và các prompt mẫu](docs/huong-dan.md), gồm cả prompt để AI tự cài và chỉnh cho hợp dự án của bạn.
+
 Cần Python 3.11 trở lên. Từ thư mục đã clone:
 
 ```bash
