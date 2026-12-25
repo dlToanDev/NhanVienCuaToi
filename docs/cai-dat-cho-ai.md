@@ -12,7 +12,7 @@ Người dùng nhờ bạn đọc file này để đưa `nvc` vào dự án đan
 
 ## 1. Khảo sát
 
-1. Chạy `nvc --version`. Nếu chưa có, đưa lệnh này vào kế hoạch: `pipx install git+https://github.com/dlToanDev/NhanVienCuaTOi.git` (cần Python 3.11+).
+1. Chạy `nvc --version`. Nếu chưa có, đưa lệnh này vào kế hoạch: `pipx install git+https://github.com/dlToanDev/NhanVienCuaToi.git` (cần Python 3.11+).
 2. Chạy `git status --short`. Có thay đổi chưa commit thì báo người dùng và không đụng vào chúng.
 3. Nếu đã có `.nhanviencuatoi/`, đừng cài lại: chạy `nvc doctor`, rồi chỉ bổ sung phần thiếu.
 4. Đọc `AGENTS.md`, `CLAUDE.md`, README, tài liệu đóng góp, file khai báo gói (`package.json`, `pyproject.toml`, `go.mod`...), cấu hình CI và `git log --oneline -20`.

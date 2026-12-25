@@ -6,18 +6,83 @@
 
 Công cụ không gọi model, không cần máy chủ hay API key. **Trạng thái: bản phát triển, chưa phát hành.** Trong [lần so sánh đầu tiên](docs/benchmark-results.md), công cụ **tốn thêm 74% token đầu vào** và chỉ cải thiện định dạng commit.
 
-## Cài đặt
+## Bắt đầu nhanh
 
-**Mới dùng lần đầu?** Xem [hướng dẫn từng bước và các prompt mẫu](docs/huong-dan.md), gồm cả prompt để AI tự cài và chỉnh cho hợp dự án của bạn.
-
-Cần Python 3.11 trở lên. Từ thư mục đã clone:
+**Bước 1. Cài công cụ** (một lần, cần Python 3.11 trở lên và Git):
 
 ```bash
-pipx install .          # hoặc: python -m venv .venv && .venv/bin/pip install .
-nvc --help
+pipx install git+https://github.com/dlToanDev/NhanVienCuaToi.git
+nvc --version
 ```
 
-## Dùng trong dự án
+Chưa có `pipx`: Ubuntu dùng `sudo apt install pipx`, macOS dùng `brew install pipx`, rồi chạy `pipx ensurepath` và mở lại terminal. Đã tải mã nguồn về thì chạy `pipx install .` trong thư mục đó.
+
+**Bước 2. Để AI đưa vào dự án.** Mở Claude Code hoặc Codex trong thư mục dự án của bạn, rồi dán:
+
+```text
+Đọc https://raw.githubusercontent.com/dlToanDev/NhanVienCuaToi/main/docs/cai-dat-cho-ai.md
+và làm theo để tích hợp NhanVienCuaToi vào dự án này.
+Khảo sát trước, cho tôi xem kế hoạch, chờ tôi đồng ý rồi mới ghi file. Không commit, không push.
+```
+
+AI đọc dự án, tìm lệnh test và quy ước có sẵn, rồi cấu hình cho khớp. Quy tắc cũ của bạn được giữ nguyên.
+
+**Bước 3. Tự bạn duyệt lệnh kiểm tra** trong một terminal riêng, AI không được làm thay:
+
+```bash
+nvc approve --gates
+```
+
+Mở phiên AI mới và giao việc như bình thường. Gặp trục trặc, cập nhật hay gỡ bỏ: xem [hướng dẫn chi tiết](docs/huong-dan.md).
+
+> Commit phải theo dạng `[F](cart): fix total`. Dự án bắt buộc dùng `fix: total` hiện chưa hợp với công cụ này.
+
+## Prompt mẫu
+
+Thay phần trong `<...>` rồi dán cho AI.
+
+**Sửa lỗi**
+
+```text
+Sửa lỗi: <đang bị gì>. Cách tái hiện: <các bước>. Đúng ra phải: <kết quả mong muốn>.
+Tìm nguyên nhân gốc, viết test thất bại trước rồi mới sửa. Chạy nvc verify và cho tôi xem kết quả.
+```
+
+**Thêm tính năng**
+
+```text
+Thêm tính năng: <mô tả>. Người dùng: <ai>. Xong khi: <điều kiện 1>, <điều kiện 2>.
+Đưa kế hoạch ngắn và chờ tôi đồng ý trước khi viết code. Xong thì chạy nvc verify.
+```
+
+**Sửa giao diện**
+
+```text
+Ở trang <đường dẫn>, phần <chữ trên nút hoặc vị trí>: <muốn đổi gì>.
+Nếu không chắc đó là phần tử nào thì hỏi tôi, đừng đoán. Kiểm tra cả điện thoại lẫn máy tính.
+```
+
+**Tìm hiểu code, không sửa**
+
+```text
+Giải thích <tính năng> chạy thế nào, từ giao diện đến dữ liệu. Ghi rõ file và dòng.
+Chỗ nào chưa chắc thì nói là chưa chắc. Không sửa file.
+```
+
+**Review trước khi commit**
+
+```text
+Review các thay đổi chưa commit: lỗi logic, bảo mật, trường hợp thiếu test.
+Xếp theo mức nghiêm trọng, kèm file và dòng. Chưa sửa gì.
+```
+
+**Làm tiếp việc dở ở phiên mới**
+
+```text
+Chạy nvc prepare không tham số để xem việc đang dở, tóm tắt cho tôi rồi làm tiếp.
+```
+
+## Tự cài vào dự án, không nhờ AI
 
 ```bash
 cd du-an-cua-ban

@@ -1,23 +1,86 @@
 # NhanVienCuaToi
 
-*Your AI, your engineering standards.* · [Tiếng Việt](README.vi.md)
+*Your AI, your engineering standards.* · [**Hướng dẫn tiếng Việt**](README.vi.md)
 
 A local command-line tool, `nvc`, that gives an AI coding agent short task-specific guidance, a map from UI to code, and quality gates whose result comes from exit codes rather than from the agent's word.
 
 It never calls a model, needs no server and no API key. **Status: development version, not released.** In the [first comparison](docs/benchmark-results.md) it cost **74% more input tokens** and improved only commit format.
 
-## Install
+## Quick start
 
-New here? The [step-by-step guide](docs/huong-dan.md) has copy-paste prompts, including one that lets your agent [set the tool up for your project](docs/cai-dat-cho-ai.md) (both in Vietnamese).
-
-Python 3.11 or newer. From a clone:
+**1. Install the tool** (once; needs Python 3.11 or newer and Git):
 
 ```bash
-pipx install .          # or: python -m venv .venv && .venv/bin/pip install .
-nvc --help
+pipx install git+https://github.com/dlToanDev/NhanVienCuaToi.git
+nvc --version
 ```
 
-## Use it in a project
+No `pipx`? Use `sudo apt install pipx` or `brew install pipx`, then `pipx ensurepath` and reopen the terminal. From a downloaded copy, run `pipx install .` in its folder.
+
+**2. Let your agent fit it to your project.** Open Claude Code or Codex in your project and paste:
+
+```text
+Read https://raw.githubusercontent.com/dlToanDev/NhanVienCuaToi/main/docs/cai-dat-cho-ai.md
+(in Vietnamese) and follow it to set up NhanVienCuaToi in this project. Answer in English.
+Survey first, show me the plan, and write files only after I agree. Do not commit or push.
+```
+
+**3. Approve the check commands yourself**, in a separate terminal. The agent must not do this for you:
+
+```bash
+nvc approve --gates
+```
+
+Then start a new agent session and work as usual.
+
+> Commits must look like `[F](cart): fix total`. A project that requires `fix: total` is not a good fit yet.
+
+## Prompts to copy
+
+Replace the parts in `<...>`.
+
+**Fix a bug**
+
+```text
+Fix: <what is wrong>. Steps to reproduce: <steps>. Expected: <result>.
+Find the root cause and write a failing test before the fix. Run nvc verify and show me the result.
+```
+
+**Add a feature**
+
+```text
+Add: <description>. Used by: <who>. Done when: <condition 1>, <condition 2>.
+Show a short plan and wait for my approval before coding. Run nvc verify at the end.
+```
+
+**Change the UI**
+
+```text
+On page <path>, at <button text or position>: <change>.
+If you are not sure which element I mean, ask; do not guess. Check mobile and desktop.
+```
+
+**Understand code**
+
+```text
+Explain how <feature> works, from UI to data, with files and lines.
+Say so when you are not sure. Do not edit files.
+```
+
+**Review before committing**
+
+```text
+Review the uncommitted changes for logic errors, security problems and missing tests.
+Order by severity, with files and lines. Do not fix anything yet.
+```
+
+**Resume unfinished work**
+
+```text
+Run nvc prepare without arguments to see the unfinished task, summarise it, then continue.
+```
+
+## Set it up by hand
 
 ```bash
 cd your-project

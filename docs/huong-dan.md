@@ -9,7 +9,7 @@ Dành cho người mới tải về. Muốn AI tự cài và chỉnh cho hợp d
 Cần Python 3.11 trở lên và Git. Cài một lần, dùng cho mọi dự án:
 
 ```bash
-pipx install git+https://github.com/dlToanDev/NhanVienCuaTOi.git
+pipx install git+https://github.com/dlToanDev/NhanVienCuaToi.git
 nvc --version
 ```
 
@@ -24,7 +24,7 @@ Không cần chép mã nguồn của công cụ vào dự án của bạn. Lện
 Mở Claude Code hoặc Codex **trong thư mục dự án của bạn**, rồi dán:
 
 ```text
-Đọc https://raw.githubusercontent.com/dlToanDev/NhanVienCuaTOi/main/docs/cai-dat-cho-ai.md
+Đọc https://raw.githubusercontent.com/dlToanDev/NhanVienCuaToi/main/docs/cai-dat-cho-ai.md
 và làm theo để tích hợp NhanVienCuaToi vào dự án này.
 Khảo sát trước, cho tôi xem kế hoạch, chờ tôi đồng ý rồi mới ghi file. Không commit, không push.
 ```
@@ -146,7 +146,7 @@ Muốn xem báo cáo đầy đủ bằng tiếng Việt, chạy `nvc report`. `P
 **Cập nhật:**
 
 ```bash
-pipx install --force git+https://github.com/dlToanDev/NhanVienCuaTOi.git
+pipx install --force git+https://github.com/dlToanDev/NhanVienCuaToi.git
 nvc update --dry-run && nvc update     # chạy trong từng dự án
 ```
 
